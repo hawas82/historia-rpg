@@ -5,11 +5,13 @@
 
   let audioCtx = null;
   let musicMasterGain = null;
+  let speechDuckGain = null;
   let musicLowpass = null;
   let noiseBuffer = null;
 
   let muted = false;
   let musicMuted = false;
+  let speechDucked = false;
   let lastStepAt = 0;
 
   let desiredSpec = null;
@@ -52,16 +54,20 @@
 
   function ensureMusicBus(ctx) {
     if (!ctx) return null;
-    if (!musicMasterGain || !musicLowpass) {
+    if (!musicMasterGain || !speechDuckGain || !musicLowpass) {
       musicMasterGain = ctx.createGain();
       musicMasterGain.gain.setValueAtTime(1.0, ctx.currentTime);
+
+      speechDuckGain = ctx.createGain();
+      speechDuckGain.gain.setValueAtTime(speechDucked ? 0.22 : 1.0, ctx.currentTime);
 
       musicLowpass = ctx.createBiquadFilter();
       musicLowpass.type = 'lowpass';
       musicLowpass.frequency.setValueAtTime(2900, ctx.currentTime);
       musicLowpass.Q.setValueAtTime(0.65, ctx.currentTime);
 
-      musicMasterGain.connect(musicLowpass);
+      musicMasterGain.connect(speechDuckGain);
+      speechDuckGain.connect(musicLowpass);
       musicLowpass.connect(ctx.destination);
     }
     return musicMasterGain;
@@ -500,7 +506,9 @@
       try {
         const el = new window.Audio(spec.src);
         el.loop = true;
-        el.volume = typeof spec.volume === 'number' ? spec.volume : 0.35;
+        const baseVol = typeof spec.volume === 'number' ? spec.volume : 0.35;
+        el._baseVolume = baseVol;
+        el.volume = speechDucked ? baseVol * 0.22 : baseVol;
         el._histKey = spec.key;
         fileAudio = el;
         const p = el.play();
@@ -631,6 +639,9 @@
       }
       if (muted) {
         stopPlayback(0.15);
+        if (HistGame.Speech && typeof HistGame.Speech.stop === 'function') {
+          HistGame.Speech.stop();
+        }
       } else {
         this.talk();
         if (!musicMuted && desiredSpec) {
@@ -726,6 +737,31 @@
         gainParam.linearRampToValueAtTime(target, now + 0.08);
         gainParam.linearRampToValueAtTime(target, now + Math.max(0.12, hold - 0.35));
         gainParam.linearRampToValueAtTime(1.0, now + hold);
+      } catch (_) {
+        // Ignore gain automation errors
+      }
+    },
+
+    setSpeechDuck: function (active) {
+      speechDucked = Boolean(active);
+      if (fileAudio) {
+        const baseVol = typeof fileAudio._baseVolume === 'number' ? fileAudio._baseVolume : 0.35;
+        fileAudio.volume = speechDucked ? baseVol * 0.22 : baseVol;
+      }
+      if (!audioCtx || !speechDuckGain) return;
+      const now = audioCtx.currentTime;
+      const target = speechDucked ? 0.22 : 1.0;
+      const fade = speechDucked ? 0.18 : 0.35;
+      try {
+        const gainParam = speechDuckGain.gain;
+        const currentGain = Math.max(0.05, typeof gainParam.value === 'number' ? gainParam.value : 1);
+        if (typeof gainParam.cancelAndHoldAtTime === 'function') {
+          gainParam.cancelAndHoldAtTime(now);
+        } else {
+          gainParam.cancelScheduledValues(now);
+          gainParam.setValueAtTime(currentGain, now);
+        }
+        gainParam.linearRampToValueAtTime(target, now + fade);
       } catch (_) {
         // Ignore gain automation errors
       }

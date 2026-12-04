@@ -15,6 +15,8 @@ Statyczna gra edukacyjna 2D RPG w stylu pixel-art do nauki historii Polski (klas
   - `K` — otwarcie / zamknięcie **Kroniki wiedzy** (dostępnej także w trakcie quizów i mini-gier!)
   - `M` — otwarcie / zamknięcie **Dziennika misji**
   - `N` — włączenie / wyciszenie muzyki w tle (dostępne także przyciskiem 🎵 w menu i w grze)
+  - `L` — włączenie / wyłączenie czytania dialogów (przycisk 🗣️)
+  - `R` — ponowne odsłuchanie / zatrzymanie aktualnej kwestii w oknie rozmowy
   - `Esc` — zamknięcie bieżącego okna
 - **Telefon / tablet:**
   - Ekranowy pad kierunkowy (po lewej) i przycisk akcji (po prawej) lub dotknięcie miejsca na mapie.

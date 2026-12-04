@@ -11,6 +11,7 @@
       heroGender: 'boy',
       muted: false,
       musicMuted: false,
+      voiceEnabled: true,
       levels: {}
     };
   }
@@ -43,6 +44,7 @@
         base.heroGender = loaded.heroGender === 'girl' ? 'girl' : 'boy';
         base.muted = Boolean(loaded.muted);
         base.musicMuted = Boolean(loaded.musicMuted);
+        base.voiceEnabled = typeof loaded.voiceEnabled === 'boolean' ? loaded.voiceEnabled : true;
         base.levels = loaded.levels && typeof loaded.levels === 'object' ? loaded.levels : {};
       }
       this._state = base;
@@ -85,6 +87,16 @@
 
     setMusicMuted: function (muted) {
       this.load().musicMuted = Boolean(muted);
+      this.save();
+    },
+
+    isVoiceEnabled: function () {
+      const v = this.load().voiceEnabled;
+      return typeof v === 'boolean' ? v : true;
+    },
+
+    setVoiceEnabled: function (enabled) {
+      this.load().voiceEnabled = Boolean(enabled);
       this.save();
     },
 

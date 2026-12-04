@@ -6,6 +6,7 @@
 
     HistGame.Storage.load();
     HistGame.Audio.init();
+    if (HistGame.Speech) HistGame.Speech.init();
 
     HistGame.UI.init({
       onStartLevel: function (levelId, forceFresh) {

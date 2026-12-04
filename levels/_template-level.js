@@ -87,6 +87,8 @@
         x: 5,
         y: 4,
         dir: 'down',
+        // Opcjonalnie konfiguracja głosu lektora dla tej postaci:
+        // voice: { gender: 'male', pitch: 1.0, rate: 0.98 },
         idleDialogue: ['Powodzenia w odkrywaniu nowej epoki!']
       }
     ],

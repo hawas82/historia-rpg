@@ -120,6 +120,7 @@
     },
 
     stop: function () {
+      if (HistGame.Speech) HistGame.Speech.stop();
       if (this.level && this.running && !HistGame.UI.isVictoryOpen()) {
         this.saveSnapshot();
       }
@@ -182,6 +183,12 @@
           if (code === 'Space' || code === 'Enter' || code === 'KeyE') {
             e.preventDefault();
             HistGame.UI.advanceDialogue();
+          } else if (code === 'KeyR') {
+            e.preventDefault();
+            HistGame.UI.toggleSpeakCurrentDialogue();
+          } else if (code === 'KeyL') {
+            e.preventDefault();
+            HistGame.UI.toggleVoicePreference();
           }
           return;
         }
@@ -214,6 +221,12 @@
           e.preventDefault();
           HistGame.Audio.toggleMusic();
           HistGame.UI.syncAudioButtons();
+          return;
+        }
+
+        if (code === 'KeyL') {
+          e.preventDefault();
+          HistGame.UI.toggleVoicePreference();
           return;
         }
 

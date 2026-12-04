@@ -36,6 +36,15 @@
       .replace(/'/g, '&#39;');
   };
 
+  HistGame.resolvePlainText = function (str) {
+    const isGirl = HistGame.Storage && HistGame.Storage.getHeroGender() === 'girl';
+    const resolved = String(str == null ? '' : str).replace(
+      /\{([^{}|]+)\|([^{}|]+)\}/g,
+      (_, male, female) => (isGirl ? female : male)
+    );
+    return resolved.replace(/\*\*(.+?)\*\*/g, '$1');
+  };
+
   HistGame.formatRichText = function (str) {
     const isGirl = HistGame.Storage && HistGame.Storage.getHeroGender() === 'girl';
     const resolved = String(str == null ? '' : str).replace(

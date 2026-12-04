@@ -15,7 +15,13 @@
       this._callbacks = callbacks || {};
       this._renderHeroPreviews();
       this._bindEvents();
+      if (HistGame.Speech && typeof HistGame.Speech.onStateChange === 'function') {
+        HistGame.Speech.onStateChange((speaking) => {
+          this.syncDialogueSpeechUi(speaking);
+        });
+      }
       this.syncAudioButtons();
+      this.syncDialogueSpeechUi(false);
     },
 
     _renderHeroPreviews: function () {
@@ -49,6 +55,7 @@
         if (window.confirm('Czy na pewno chcesz wyczyścić wszystkie zapisane postępy i gwiazdki?')) {
           HistGame.Storage.resetAll();
           HistGame.Audio.syncFromStorage();
+          if (HistGame.Speech) HistGame.Speech.syncFromStorage();
           this.syncAudioButtons();
           this.renderMenu();
         }
@@ -90,6 +97,13 @@
         this.advanceDialogue();
       });
 
+      const speakBtn = document.getElementById('btn-dialogue-speak');
+      if (speakBtn) {
+        speakBtn.addEventListener('click', () => {
+          this.toggleSpeakCurrentDialogue();
+        });
+      }
+
       const onToggleMute = () => {
         HistGame.Audio.toggleMute();
         this.syncAudioButtons();
@@ -100,6 +114,10 @@
         this.syncAudioButtons();
       };
 
+      const onToggleVoice = () => {
+        this.toggleVoicePreference();
+      };
+
       ['btn-mute', 'btn-menu-mute'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', onToggleMute);
@@ -108,6 +126,11 @@
       ['btn-music', 'btn-menu-music'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', onToggleMusic);
+      });
+
+      ['btn-voice', 'btn-menu-voice'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', onToggleVoice);
       });
 
       document.getElementById('btn-touch-toggle').addEventListener('click', () => {
@@ -148,10 +171,24 @@
       this.syncAudioButtons();
     },
 
+    toggleVoicePreference: function () {
+      if (!HistGame.Speech) return false;
+      const enabled = HistGame.Speech.toggleEnabled();
+      this.syncAudioButtons();
+      if (enabled && this._dialogueState && HistGame.Speech.isSupported() && !HistGame.Audio.isMuted()) {
+        HistGame.Speech.speak(this._dialogueState.pages[this._dialogueState.index], this._dialogueState.npc);
+      }
+      return enabled;
+    },
+
     syncAudioButtons: function () {
       const muted = HistGame.Audio.isMuted();
       const musicMuted = muted || HistGame.Audio.isMusicMuted();
       const trackTitle = HistGame.Audio.getCurrentTrackTitle ? HistGame.Audio.getCurrentTrackTitle() : '';
+
+      const speech = HistGame.Speech;
+      const voiceSupported = speech ? speech.isSupported() : false;
+      const voiceOn = Boolean(voiceSupported && !muted && speech.isEnabled());
 
       ['btn-mute', 'btn-menu-mute'].forEach((id) => {
         const btn = document.getElementById(id);
@@ -177,6 +214,25 @@
             ? 'Wycisz muzykę w tle (N) — Teraz gra: ' + trackTitle
             : 'Wycisz muzykę w tle (N)';
         }
+      });
+
+      ['btn-voice', 'btn-menu-voice'].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.textContent = '🗣️';
+        if (!voiceSupported) {
+          btn.disabled = true;
+          btn.classList.add('is-muted');
+          btn.setAttribute('aria-pressed', 'false');
+          btn.title = 'Twoja przeglądarka nie obsługuje syntezatora mowy';
+          return;
+        }
+        btn.disabled = false;
+        btn.classList.toggle('is-muted', !voiceOn);
+        btn.setAttribute('aria-pressed', voiceOn ? 'true' : 'false');
+        btn.title = voiceOn
+          ? 'Wyłącz automatyczne czytanie rozmów (L)'
+          : 'Włącz automatyczne czytanie rozmów (L)';
       });
     },
 
@@ -383,6 +439,7 @@
     },
 
     showDialogue: function (npc, pages, onDone) {
+      if (HistGame.Speech) HistGame.Speech.stop();
       const safePages = Array.isArray(pages) && pages.length > 0 ? pages : ['Witaj, wędrowcze!'];
       this._dialogueState = {
         npc: npc,
@@ -402,8 +459,8 @@
       role.textContent = npc.role || '';
 
       overlay.classList.remove('hidden');
+      this.syncDialogueSpeechUi(false);
       this._renderDialoguePage();
-      HistGame.Audio.talk();
     },
 
     _renderDialoguePage: function () {
@@ -413,9 +470,57 @@
       const pageEl = document.getElementById('dialogue-page');
       const nextBtn = document.getElementById('btn-dialogue-next');
 
-      textEl.innerHTML = HistGame.formatRichText(st.pages[st.index]);
+      const rawPage = st.pages[st.index];
+      textEl.innerHTML = HistGame.formatRichText(rawPage);
       pageEl.textContent = (st.index + 1) + ' / ' + st.pages.length;
       nextBtn.textContent = st.index + 1 < st.pages.length ? 'Dalej ▶' : 'Zamknij ✓';
+
+      const speech = HistGame.Speech;
+      if (speech && speech.isSupported() && speech.isEnabled() && !HistGame.Audio.isMuted()) {
+        const started = speech.speak(rawPage, st.npc);
+        if (!started) {
+          HistGame.Audio.talk();
+        }
+      } else {
+        if (speech) speech.stop();
+        HistGame.Audio.talk();
+      }
+    },
+
+    toggleSpeakCurrentDialogue: function () {
+      const st = this._dialogueState;
+      const speech = HistGame.Speech;
+      if (!st || !speech || !speech.isSupported()) return;
+
+      if (speech.isSpeaking()) {
+        speech.stop();
+        this.syncDialogueSpeechUi(false);
+        return;
+      }
+
+      if (HistGame.Audio && HistGame.Audio.isMuted()) {
+        HistGame.Audio.toggleMute();
+        this.syncAudioButtons();
+      }
+      speech.speak(st.pages[st.index], st.npc, { force: true });
+    },
+
+    syncDialogueSpeechUi: function (isSpeaking) {
+      const overlay = document.getElementById('dialogue-overlay');
+      const box = overlay ? overlay.querySelector('.dialogue-box') : null;
+      const speakBtn = document.getElementById('btn-dialogue-speak');
+      const supported = Boolean(HistGame.Speech && HistGame.Speech.isSupported());
+      const active = Boolean(isSpeaking && this._dialogueState);
+
+      if (box) {
+        box.classList.toggle('is-speaking', active);
+      }
+      if (speakBtn) {
+        speakBtn.classList.toggle('hidden', !supported);
+        speakBtn.classList.toggle('is-speaking', active);
+        speakBtn.textContent = active ? '⏹ Zatrzymaj' : '🗣️ Odsłuchaj';
+        speakBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
     },
 
     advanceDialogue: function () {
@@ -424,18 +529,21 @@
       if (st.index + 1 < st.pages.length) {
         st.index += 1;
         this._renderDialoguePage();
-        HistGame.Audio.talk();
       } else {
         const done = st.onDone;
+        if (HistGame.Speech) HistGame.Speech.stop();
         this._dialogueState = null;
+        this.syncDialogueSpeechUi(false);
         document.getElementById('dialogue-overlay').classList.add('hidden');
         done();
       }
     },
 
     closeDialogueImmediate: function () {
+      if (HistGame.Speech) HistGame.Speech.stop();
       if (!this._dialogueState) return;
       this._dialogueState = null;
+      this.syncDialogueSpeechUi(false);
       document.getElementById('dialogue-overlay').classList.add('hidden');
     },
 
