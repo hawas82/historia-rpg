@@ -11,7 +11,7 @@ Statyczna gra edukacyjna 2D RPG w stylu pixel-art do nauki historii Polski (klas
 
 - **Komputer:**
   - `WASD` lub strzałki (albo kliknięcie na planszy) — poruszanie bohaterem
-  - `Spacja`, `Enter` lub `E` — rozmowa z postaciami, podnoszenie przedmiotów i przechodzenie dialogów
+  - `Spacja`, `Enter` lub `E` — rozmowa z postaciami, podnoszenie przedmiotów, interakcja z otoczeniem (drzewa, głazy, krzewy, kwiaty, ogniska) i przechodzenie dialogów
   - `K` — otwarcie / zamknięcie **Kroniki wiedzy** (dostępnej także w trakcie quizów i mini-gier!)
   - `M` — otwarcie / zamknięcie **Dziennika misji**
   - `N` — włączenie / wyciszenie muzyki w tle (dostępne także przyciskiem 🎵 w menu i w grze)

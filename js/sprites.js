@@ -13,6 +13,7 @@
     '~': { name: 'woda', solid: true, minimapColor: '#2d6fa3' },
     'B': { name: 'most', solid: false, minimapColor: '#8d5b34' },
     'T': { name: 'drzewo', solid: true, minimapColor: '#245222' },
+    't': { name: 'pien', solid: false, minimapColor: '#5c8a47' },
     'P': { name: 'palisada', solid: true, minimapColor: '#6d4726' },
     'G': { name: 'brama', solid: false, minimapColor: '#b38246' },
     'W': { name: 'ściana', solid: true, minimapColor: '#d9ccb2' },
@@ -21,9 +22,11 @@
     'C': { name: 'mur_katedry', solid: true, minimapColor: '#cec4b0' },
     'D': { name: 'drzwi', solid: true, minimapColor: '#5c361a' },
     'F': { name: 'ognisko', solid: true, minimapColor: '#e87624' },
+    'f': { name: 'ognisko_zgaszone', solid: true, minimapColor: '#7a6f64' },
     'S': { name: 'drogowskaz', solid: true, minimapColor: '#9c6e3b' },
     'A': { name: 'kwiaty', solid: false, minimapColor: '#6da84e' },
     'H': { name: 'krzew', solid: true, minimapColor: '#2f6b2a' },
+    'h': { name: 'krzew_pusty', solid: true, minimapColor: '#2f6b2a' },
     'O': { name: 'głaz', solid: true, minimapColor: '#7b7871' },
     'X': { name: 'sztandar', solid: true, minimapColor: '#b82c2d' }
   };
@@ -420,6 +423,36 @@
         px(ctx, 5, 2 + wave, 8, 6, '#a62628');
         px(ctx, 5, 3 + wave, 8, 1, '#f2c94c');
         px(ctx, 8, 4 + wave, 2, 3, '#fff5d6');
+        break;
+      }
+      case 't': {
+        drawGrassBase(ctx, variant);
+        // Cień i drewniany pień po ściętym drzewie
+        px(ctx, 4, 12, 8, 2, '#356630');
+        px(ctx, 5, 8, 6, 5, '#5e381b');
+        px(ctx, 6, 9, 4, 4, '#784a26');
+        px(ctx, 5, 7, 6, 3, '#c7955b');
+        px(ctx, 6, 8, 4, 1, '#9e6c38');
+        px(ctx, 7, 8, 2, 1, '#dec08c');
+        break;
+      }
+      case 'h': {
+        drawGrassBase(ctx, 0);
+        // Krzew bez jagód (po zebraniu)
+        px(ctx, 3, 5, 10, 9, '#235421');
+        px(ctx, 2, 6, 12, 7, '#2f6e2b');
+        px(ctx, 4, 4, 8, 6, '#3f8739');
+        px(ctx, 5, 6, 2, 1, '#4c9644');
+        break;
+      }
+      case 'f': {
+        drawGrassBase(ctx, 0);
+        // Zgaszone ognisko — kamienie, węgiel i popiół
+        px(ctx, 4, 11, 8, 3, '#6e6a63');
+        px(ctx, 5, 10, 6, 2, '#3b332d');
+        px(ctx, 6, 9, 4, 2, '#5c5852');
+        px(ctx, 6, 9, 1, 1, '#8c8881');
+        px(ctx, 9, 10, 1, 1, '#a19d96');
         break;
       }
       default: {

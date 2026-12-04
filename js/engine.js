@@ -34,6 +34,13 @@
     clickTarget: null,
     nearestTarget: null,
 
+    tileMap: null,
+    tileChanges: {},
+    particles: [],
+    tileShakes: [],
+    heroBubble: null,
+    heroAnim: null,
+
     _initialized: false,
 
     init: function () {
@@ -62,6 +69,33 @@
 
       HistGame.QuestSystem.init(level, snapshot ? snapshot.quests : null);
 
+      this.tileMap = (level.map || []).map((row) => row.split(''));
+      this.tileChanges = {};
+      this.particles = [];
+      this.tileShakes = [];
+      this.heroBubble = null;
+      this.heroAnim = null;
+
+      if (snapshot && snapshot.tileChanges && typeof snapshot.tileChanges === 'object') {
+        Object.keys(snapshot.tileChanges).forEach((key) => {
+          const parts = key.split(',');
+          const tx = parseInt(parts[0], 10);
+          const ty = parseInt(parts[1], 10);
+          const ch = snapshot.tileChanges[key];
+          if (
+            Number.isInteger(tx) &&
+            Number.isInteger(ty) &&
+            !this._isBorderTile(tx, ty) &&
+            typeof ch === 'string' &&
+            ch.length === 1 &&
+            HistGame.Sprites.TILES[ch]
+          ) {
+            this.tileMap[ty][tx] = ch;
+            this.tileChanges[key] = ch;
+          }
+        });
+      }
+
       const spawnX = snapshot && typeof snapshot.playerX === 'number'
         ? snapshot.playerX
         : (level.heroSpawn.x + 0.5) * TILE_PX;
@@ -85,6 +119,7 @@
       this._buildMinimapBase();
       this._updateCamera();
       this._checkZone(true);
+      this._updateNearestTarget();
 
       HistGame.UI.setLevel(level);
       HistGame.UI.showScreen('game');
@@ -141,14 +176,48 @@
         playerX: Math.round(this.player.x),
         playerY: Math.round(this.player.y),
         playerDir: this.player.dir,
+        tileChanges: Object.assign({}, this.tileChanges),
         quests: HistGame.QuestSystem.getSnapshot()
       });
     },
 
+    _getTile: function (tx, ty) {
+      if (this.tileMap && this.tileMap[ty] && tx >= 0 && tx < this.tileMap[ty].length) {
+        return this.tileMap[ty][tx];
+      }
+      if (this.level && this.level.map && this.level.map[ty] && tx >= 0 && tx < this.level.map[ty].length) {
+        return this.level.map[ty][tx];
+      }
+      return null;
+    },
+
+    _isBorderTile: function (tx, ty) {
+      const grid = this.tileMap || (this.level && this.level.map);
+      if (!grid || grid.length === 0) return true;
+      const rows = grid.length;
+      const cols = grid[0].length;
+      return tx <= 0 || ty <= 0 || tx >= cols - 1 || ty >= rows - 1;
+    },
+
+    _setTile: function (tx, ty, newChar) {
+      if (!this.tileMap || this._isBorderTile(tx, ty) || !newChar) return false;
+      if (!this.tileMap[ty] || tx < 0 || tx >= this.tileMap[ty].length) return false;
+      this.tileMap[ty][tx] = newChar;
+      this.tileChanges[tx + ',' + ty] = newChar;
+      if (this.minimapCanvas) {
+        const mctx = this.minimapCanvas.getContext('2d');
+        const tileDef = HistGame.Sprites.TILES[newChar];
+        mctx.fillStyle = tileDef ? tileDef.minimapColor : '#2d4a26';
+        mctx.fillRect(tx * 4, ty * 4, 4, 4);
+      }
+      return true;
+    },
+
     _buildMinimapBase: function () {
-      if (!this.level || !this.level.map) return;
-      const rows = this.level.map.length;
-      const cols = this.level.map[0].length;
+      const grid = this.tileMap || (this.level && this.level.map);
+      if (!grid || grid.length === 0) return;
+      const rows = grid.length;
+      const cols = grid[0].length;
       const scale = 4;
       const c = document.createElement('canvas');
       c.width = cols * scale;
@@ -156,7 +225,7 @@
       const mctx = c.getContext('2d');
 
       for (let y = 0; y < rows; y += 1) {
-        const line = this.level.map[y];
+        const line = grid[y];
         for (let x = 0; x < cols; x += 1) {
           const ch = line[x];
           const tileDef = HistGame.Sprites.TILES[ch];
@@ -346,7 +415,85 @@
       });
     },
 
+    _updateEffects: function (dt) {
+      if (this.particles.length > 0) {
+        for (let i = this.particles.length - 1; i >= 0; i -= 1) {
+          const p = this.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += p.gravity * dt;
+          p.life -= dt;
+          if (p.life <= 0) {
+            this.particles.splice(i, 1);
+          }
+        }
+      }
+
+      if (this.tileShakes.length > 0) {
+        for (let i = this.tileShakes.length - 1; i >= 0; i -= 1) {
+          this.tileShakes[i].timer -= dt;
+          if (this.tileShakes[i].timer <= 0) {
+            this.tileShakes.splice(i, 1);
+          }
+        }
+      }
+
+      if (this.heroAnim) {
+        this.heroAnim.timer -= dt;
+        if (this.heroAnim.timer <= 0) {
+          this.heroAnim = null;
+        }
+      }
+
+      if (this.heroBubble) {
+        this.heroBubble.timer -= dt;
+        if (this.heroBubble.timer <= 0 || HistGame.UI.isDialogueOpen()) {
+          this.heroBubble = null;
+        }
+      }
+    },
+
+    _spawnParticles: function (wx, wy, spec) {
+      if (!spec) return;
+      const palettes = {
+        wood: ['#8c582b', '#b57b42', '#5e381a', '#d7a968'],
+        stone: ['#7a766f', '#9c978e', '#595651', '#bab4aa'],
+        berries: ['#c93838', '#e35d5d', '#3f8739', '#2f6e2b'],
+        flowers: ['#f2c94c', '#d94848', '#6ec1e4', '#fff7e0', '#64ad57'],
+        smoke: ['#7f7b75', '#a6a19a', '#d1ccc4'],
+        fire: ['#e85d1a', '#f6b93b', '#fff3b0'],
+        water: ['#58a3d6', '#7bc4f2', '#d6f0ff'],
+        sparkle: ['#f2c94c', '#fff3b0', '#e35d5d']
+      };
+      const colors = palettes[spec.kind] || palettes.wood;
+      const count = spec.count || 8;
+      const isUpward = spec.kind === 'smoke' || spec.kind === 'fire' || spec.kind === 'sparkle';
+
+      for (let i = 0; i < count; i += 1) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
+        const speed = isUpward ? 16 + Math.random() * 28 : 28 + Math.random() * 54;
+        const life = 0.45 + Math.random() * 0.38;
+        this.particles.push({
+          x: wx + (Math.random() - 0.5) * 14,
+          y: wy + (Math.random() - 0.5) * 12,
+          vx: Math.cos(angle) * speed,
+          vy: isUpward ? -24 - Math.random() * 30 : Math.sin(angle) * speed - 35,
+          gravity: isUpward ? -20 : 185,
+          size: 3 + Math.floor(Math.random() * 3),
+          color: colors[i % colors.length],
+          life: life,
+          maxLife: life
+        });
+      }
+    },
+
+    _addTileShake: function (tx, ty) {
+      this.tileShakes.push({ tx: tx, ty: ty, timer: 0.28, duration: 0.28 });
+    },
+
     _update: function (dt) {
+      this._updateEffects(dt);
+
       if (HistGame.UI.isAnyModalOpen()) {
         this.keys = {};
         this.player.moving = false;
@@ -449,8 +596,8 @@
     },
 
     _collidesAt: function (px, py) {
-      if (!this.level || !this.level.map) return true;
-      const map = this.level.map;
+      const map = this.tileMap || (this.level && this.level.map);
+      if (!map || map.length === 0) return true;
       const rows = map.length;
       const cols = map[0].length;
 
@@ -493,9 +640,10 @@
     },
 
     _updateCamera: function () {
-      if (!this.level || !this.level.map) return;
-      const mapW = this.level.map[0].length * TILE_PX;
-      const mapH = this.level.map.length * TILE_PX;
+      const grid = this.tileMap || (this.level && this.level.map);
+      if (!grid || grid.length === 0) return;
+      const mapW = grid[0].length * TILE_PX;
+      const mapH = grid.length * TILE_PX;
 
       this.camX = HistGame.clamp(
         Math.round(this.player.x - this.canvas.width / 2),
@@ -536,7 +684,14 @@
         const ix = (item.x + 0.5) * TILE_PX;
         const iy = (item.y + 0.5) * TILE_PX;
         if (Math.hypot(wx - ix, wy - iy) <= 30) {
-          return { type: 'item', data: item, wx: ix, wy: iy };
+          return {
+            type: 'item',
+            data: item,
+            wx: ix,
+            wy: iy,
+            actionLabel: 'Podnieś',
+            promptText: '[E] Podnieś'
+          };
         }
       }
 
@@ -546,9 +701,40 @@
         const nx = (npc.x + 0.5) * TILE_PX;
         const ny = (npc.y + 0.5) * TILE_PX;
         if (Math.hypot(wx - nx, wy - ny) <= 32) {
-          return { type: 'npc', data: npc, wx: nx, wy: ny };
+          return {
+            type: 'npc',
+            data: npc,
+            wx: nx,
+            wy: ny,
+            actionLabel: 'Rozmawiaj',
+            promptText: '[E] Rozmawiaj'
+          };
         }
       }
+
+      if (HistGame.Interactions) {
+        const tx = Math.floor(wx / TILE_PX);
+        const ty = Math.floor(wy / TILE_PX);
+        const ch = this._getTile(tx, ty);
+        if (ch && HistGame.Interactions.isInteractableTile(ch)) {
+          const isBorder = this._isBorderTile(tx, ty);
+          const prompt = HistGame.Interactions.getTilePrompt(ch, isBorder);
+          if (prompt) {
+            return {
+              type: 'tile',
+              tx: tx,
+              ty: ty,
+              ch: ch,
+              isBorder: isBorder,
+              wx: (tx + 0.5) * TILE_PX,
+              wy: (ty + 0.5) * TILE_PX,
+              actionLabel: prompt.actionLabel,
+              promptText: prompt.promptText
+            };
+          }
+        }
+      }
+
       return null;
     },
 
@@ -568,7 +754,14 @@
         const d = Math.hypot(ix - this.player.x, iy - this.player.y);
         if (d < bestDist) {
           bestDist = d;
-          best = { type: 'item', data: item, wx: ix, wy: iy };
+          best = {
+            type: 'item',
+            data: item,
+            wx: ix,
+            wy: iy,
+            actionLabel: 'Podnieś',
+            promptText: '[E] Podnieś'
+          };
         }
       });
 
@@ -578,13 +771,60 @@
         const d = Math.hypot(nx - this.player.x, ny - this.player.y);
         if (d < bestDist) {
           bestDist = d;
-          best = { type: 'npc', data: npc, wx: nx, wy: ny };
+          best = {
+            type: 'npc',
+            data: npc,
+            wx: nx,
+            wy: ny,
+            actionLabel: 'Rozmawiaj',
+            promptText: '[E] Rozmawiaj'
+          };
         }
       });
 
+      if (!best && HistGame.Interactions) {
+        const feetX = this.player.x;
+        const feetY = this.player.y + 11;
+        const lookOff = {
+          left: [-0.78 * TILE_PX, 0],
+          right: [0.78 * TILE_PX, 0],
+          up: [0, -0.78 * TILE_PX],
+          down: [0, 0.78 * TILE_PX]
+        }[this.player.dir] || [0, 0.78 * TILE_PX];
+
+        const candidates = [
+          [Math.floor((feetX + lookOff[0]) / TILE_PX), Math.floor((feetY + lookOff[1]) / TILE_PX)],
+          [Math.floor(feetX / TILE_PX), Math.floor(feetY / TILE_PX)]
+        ];
+
+        for (let i = 0; i < candidates.length; i += 1) {
+          const tx = candidates[i][0];
+          const ty = candidates[i][1];
+          const ch = this._getTile(tx, ty);
+          if (ch && HistGame.Interactions.isInteractableTile(ch)) {
+            const isBorder = this._isBorderTile(tx, ty);
+            const prompt = HistGame.Interactions.getTilePrompt(ch, isBorder);
+            if (prompt) {
+              best = {
+                type: 'tile',
+                tx: tx,
+                ty: ty,
+                ch: ch,
+                isBorder: isBorder,
+                wx: (tx + 0.5) * TILE_PX,
+                wy: (ty + 0.5) * TILE_PX,
+                actionLabel: prompt.actionLabel,
+                promptText: prompt.promptText
+              };
+              break;
+            }
+          }
+        }
+      }
+
       this.nearestTarget = best;
       if (best) {
-        HistGame.UI.updateActionButton(best.type === 'item' ? 'Podnieś' : 'Rozmawiaj', true);
+        HistGame.UI.updateActionButton(best.actionLabel, true);
       } else {
         HistGame.UI.updateActionButton('Działaj', false);
       }
@@ -661,13 +901,81 @@
             HistGame.UI.showVictory(this.level);
           }
         });
+        return;
+      }
+
+      if (target.type === 'tile' && HistGame.Interactions) {
+        const ch = this._getTile(target.tx, target.ty);
+        if (!ch || !HistGame.Interactions.isInteractableTile(ch)) return;
+
+        const isBorder = this._isBorderTile(target.tx, target.ty);
+        const res = HistGame.Interactions.trigger(ch, {
+          tx: target.tx,
+          ty: target.ty,
+          isBorder: isBorder,
+          zoneId: this.currentZoneId,
+          levelId: this.level.id
+        });
+        if (!res) return;
+
+        const dx = target.wx - this.player.x;
+        const dy = target.wy - (this.player.y + 11);
+        if (Math.hypot(dx, dy) >= 10) {
+          if (Math.abs(dx) > Math.abs(dy)) {
+            this.player.dir = dx < 0 ? 'left' : 'right';
+          } else {
+            this.player.dir = dy < 0 ? 'up' : 'down';
+          }
+        }
+
+        if (res.newTile && !isBorder) {
+          this._setTile(target.tx, target.ty, res.newTile);
+          this.saveSnapshot();
+        }
+
+        if (res.sfx === 'chop' && HistGame.Audio.chop) HistGame.Audio.chop();
+        else if (res.sfx === 'ouch' && HistGame.Audio.ouch) HistGame.Audio.ouch();
+        else if (res.sfx === 'rustle' && HistGame.Audio.rustle) HistGame.Audio.rustle();
+        else if (res.sfx === 'splash' && HistGame.Audio.splash) HistGame.Audio.splash();
+        else if (res.sfx === 'knock' && HistGame.Audio.knock) HistGame.Audio.knock();
+        else if (res.sfx === 'fire_on' && HistGame.Audio.fire) HistGame.Audio.fire(true);
+        else if (res.sfx === 'fire_off' && HistGame.Audio.fire) HistGame.Audio.fire(false);
+
+        if (res.particles) {
+          this._spawnParticles(target.wx, target.wy, res.particles);
+        }
+        if (res.tileShake) {
+          this._addTileShake(target.tx, target.ty);
+        }
+        if (res.heroAnim) {
+          this.heroAnim = { kind: res.heroAnim, timer: 0.24, duration: 0.24, dir: this.player.dir };
+        }
+
+        if (res.bubble) {
+          const resolved = HistGame.resolvePlainText
+            ? HistGame.resolvePlainText(res.bubble)
+            : res.bubble;
+          this.heroBubble = { text: resolved, timer: 2.9, duration: 2.9 };
+          if (
+            res.speak &&
+            HistGame.Speech &&
+            HistGame.Speech.isSupported() &&
+            HistGame.Speech.isEnabled() &&
+            !HistGame.Audio.isMuted()
+          ) {
+            const heroSpriteId = HistGame.Storage.getHeroGender() === 'girl' ? 'hero_girl' : 'hero_boy';
+            HistGame.Speech.speak(resolved, { name: 'Ty', sprite: heroSpriteId });
+          }
+        }
+
+        this._updateNearestTarget();
       }
     },
 
     _render: function () {
-      if (!this.level || !this.level.map) return;
+      const map = this.tileMap || (this.level && this.level.map);
+      if (!map || map.length === 0) return;
       const ctx = this.ctx;
-      const map = this.level.map;
       const rows = map.length;
       const cols = map[0].length;
       const animFrame = Math.floor(this.elapsed * 2) % 2;
@@ -687,9 +995,19 @@
           const ch = line[tx];
           const variant = (tx * 7 + ty * 13) % 4;
           const tileCanvas = HistGame.Sprites.getTileCanvas(ch, animFrame, variant);
+          let shakeX = 0;
+          if (this.tileShakes.length > 0) {
+            for (let s = 0; s < this.tileShakes.length; s += 1) {
+              const sk = this.tileShakes[s];
+              if (sk.tx === tx && sk.ty === ty) {
+                shakeX = Math.round(Math.sin(sk.timer * 55) * 2.5);
+                break;
+              }
+            }
+          }
           ctx.drawImage(
             tileCanvas,
-            Math.round(tx * TILE_PX - this.camX),
+            Math.round(tx * TILE_PX - this.camX + shakeX),
             Math.round(ty * TILE_PX - this.camY),
             TILE_PX,
             TILE_PX
@@ -727,12 +1045,27 @@
         ? walkCycle[Math.floor(this.player.walkTimer * 8) % 4]
         : 0;
 
+      let heroOffX = 0;
+      let heroOffY = 0;
+      if (this.heroAnim) {
+        const p = Math.sin((this.heroAnim.timer / this.heroAnim.duration) * Math.PI);
+        if (this.heroAnim.kind === 'hop') {
+          heroOffY = -Math.round(p * 6);
+        } else if (this.heroAnim.kind === 'kick' || this.heroAnim.kind === 'chop') {
+          const amt = Math.round(p * 5);
+          if (this.heroAnim.dir === 'left') heroOffX = -amt;
+          else if (this.heroAnim.dir === 'right') heroOffX = amt;
+          else if (this.heroAnim.dir === 'up') heroOffY = -amt;
+          else heroOffY = amt;
+        }
+      }
+
       const actors = [
         {
           kind: 'hero',
           sortY: this.player.y,
-          wx: this.player.x,
-          wy: this.player.y,
+          wx: this.player.x + heroOffX,
+          wy: this.player.y + heroOffY,
           sprite: heroSpriteId,
           dir: this.player.dir,
           frame: heroFrame,
@@ -806,12 +1139,24 @@
         }
       });
 
+      // 3b. Cząsteczki efektów (wióry, odłamki, płatki, krople, iskry)
+      if (this.particles.length > 0) {
+        for (let i = 0; i < this.particles.length; i += 1) {
+          const p = this.particles[i];
+          ctx.save();
+          ctx.globalAlpha = HistGame.clamp(p.life / p.maxLife, 0, 1);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(Math.round(p.x - this.camX), Math.round(p.y - this.camY), p.size, p.size);
+          ctx.restore();
+        }
+      }
+
       // 4. Dymek podpowiedzi interakcji nad najbliższym celem
       if (this.nearestTarget) {
         const t = this.nearestTarget;
-        const promptText = t.type === 'item' ? '[E] Podnieś' : '[E] Rozmawiaj';
+        const promptText = t.promptText || (t.type === 'item' ? '[E] Podnieś' : '[E] Rozmawiaj');
         const px = Math.round(t.wx - this.camX);
-        const py = Math.round(t.wy - this.camY - 46);
+        const py = Math.round(t.wy - this.camY - (t.type === 'tile' ? 36 : 46));
         ctx.font = 'bold 12px Nunito, sans-serif';
         const w = Math.round(ctx.measureText(promptText).width + 14);
         const rx = HistGame.clamp(px - Math.round(w / 2), 6, this.canvas.width - w - 6);
@@ -819,7 +1164,7 @@
 
         ctx.fillStyle = '#23170d';
         ctx.fillRect(rx - 2, ry - 2, w + 4, 24);
-        ctx.fillStyle = '#fff2c2';
+        ctx.fillStyle = t.type === 'tile' ? '#efe7d1' : '#fff2c2';
         ctx.fillRect(rx, ry, w, 20);
         ctx.fillStyle = '#23170d';
         ctx.textAlign = 'center';
@@ -827,8 +1172,90 @@
         ctx.fillText(promptText, rx + w / 2, ry + 10);
       }
 
+      // 4b. Komiksowy dymek reakcji nad bohaterem
+      if (this.heroBubble && !HistGame.UI.isAnyModalOpen()) {
+        this._renderHeroBubble(ctx);
+      }
+
       // 5. Kompaktowa minimapa w prawym górnym rogu
       this._renderMinimap(ctx);
+    },
+
+    _renderHeroBubble: function (ctx) {
+      const bubble = this.heroBubble;
+      if (!bubble || !bubble.text) return;
+
+      ctx.save();
+      ctx.globalAlpha = HistGame.clamp(bubble.timer / 0.35, 0, 1);
+      ctx.font = 'bold 12px Nunito, sans-serif';
+
+      const maxLineW = 240;
+      const words = String(bubble.text).split(/\s+/);
+      const lines = [];
+      let cur = '';
+      for (let i = 0; i < words.length; i += 1) {
+        const next = cur ? cur + ' ' + words[i] : words[i];
+        if (ctx.measureText(next).width > maxLineW && cur) {
+          lines.push(cur);
+          cur = words[i];
+          if (lines.length >= 4) break;
+        } else {
+          cur = next;
+        }
+      }
+      if (cur && lines.length < 4) {
+        lines.push(cur);
+      }
+
+      let maxW = 0;
+      for (let i = 0; i < lines.length; i += 1) {
+        maxW = Math.max(maxW, ctx.measureText(lines[i]).width);
+      }
+
+      const padX = 10;
+      const padY = 6;
+      const lineH = 15;
+      const boxW = Math.round(maxW + padX * 2);
+      const boxH = Math.round(lines.length * lineH + padY * 2);
+
+      const heroScreenX = Math.round(this.player.x - this.camX);
+      const heroScreenY = Math.round(this.player.y - this.camY);
+
+      const bx = HistGame.clamp(heroScreenX - Math.round(boxW / 2), 8, this.canvas.width - boxW - 8);
+      const by = HistGame.clamp(heroScreenY - boxH - 34, 8, this.canvas.height - boxH - 18);
+      const tailX = HistGame.clamp(heroScreenX, bx + 10, bx + boxW - 10);
+
+      // Obrys i tło dymka
+      ctx.fillStyle = '#23170d';
+      ctx.fillRect(bx - 2, by - 2, boxW + 4, boxH + 4);
+      ctx.fillStyle = '#fff9e8';
+      ctx.fillRect(bx, by, boxW, boxH);
+
+      // Ogonek wskazujący na bohatera
+      ctx.fillStyle = '#23170d';
+      ctx.beginPath();
+      ctx.moveTo(tailX - 6, by + boxH + 2);
+      ctx.lineTo(tailX + 6, by + boxH + 2);
+      ctx.lineTo(tailX, by + boxH + 9);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#fff9e8';
+      ctx.beginPath();
+      ctx.moveTo(tailX - 4, by + boxH);
+      ctx.lineTo(tailX + 4, by + boxH);
+      ctx.lineTo(tailX, by + boxH + 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#23170d';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < lines.length; i += 1) {
+        ctx.fillText(lines[i], bx + boxW / 2, by + padY + lineH * i + lineH / 2);
+      }
+
+      ctx.restore();
     },
 
     _renderMinimap: function (ctx) {
