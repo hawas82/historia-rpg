@@ -261,6 +261,31 @@ kbd {
   margin-top: 3px;
 }
 
+.menu-audio-controls {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn.is-muted {
+  opacity: 0.62;
+  filter: grayscale(0.55);
+  position: relative;
+}
+
+.btn.is-muted::after {
+  content: '';
+  position: absolute;
+  width: 68%;
+  height: 2px;
+  background: #f5b8b8;
+  transform: rotate(-32deg);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
 .menu-grid {
   display: grid;
   grid-template-columns: 320px 1fr;
@@ -1419,6 +1444,17 @@ body.hide-touch-controls .touch-controls {
 
   .menu-header {
     padding: 12px 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .menu-header .title-block {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .menu-audio-controls {
+    margin-left: 0;
   }
 
   .dpad {

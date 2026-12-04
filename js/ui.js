@@ -15,7 +15,7 @@
       this._callbacks = callbacks || {};
       this._renderHeroPreviews();
       this._bindEvents();
-      this.syncMuteButton();
+      this.syncAudioButtons();
     },
 
     _renderHeroPreviews: function () {
@@ -48,6 +48,8 @@
       document.getElementById('btn-reset-save').addEventListener('click', () => {
         if (window.confirm('Czy na pewno chcesz wyczyścić wszystkie zapisane postępy i gwiazdki?')) {
           HistGame.Storage.resetAll();
+          HistGame.Audio.syncFromStorage();
+          this.syncAudioButtons();
           this.renderMenu();
         }
       });
@@ -88,9 +90,24 @@
         this.advanceDialogue();
       });
 
-      document.getElementById('btn-mute').addEventListener('click', () => {
+      const onToggleMute = () => {
         HistGame.Audio.toggleMute();
-        this.syncMuteButton();
+        this.syncAudioButtons();
+      };
+
+      const onToggleMusic = () => {
+        HistGame.Audio.toggleMusic();
+        this.syncAudioButtons();
+      };
+
+      ['btn-mute', 'btn-menu-mute'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', onToggleMute);
+      });
+
+      ['btn-music', 'btn-menu-music'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', onToggleMusic);
       });
 
       document.getElementById('btn-touch-toggle').addEventListener('click', () => {
@@ -128,17 +145,47 @@
     },
 
     syncMuteButton: function () {
-      const btn = document.getElementById('btn-mute');
-      if (!btn) return;
+      this.syncAudioButtons();
+    },
+
+    syncAudioButtons: function () {
       const muted = HistGame.Audio.isMuted();
-      btn.textContent = muted ? '🔇' : '🔊';
-      btn.title = muted ? 'Włącz dźwięki' : 'Wycisz dźwięki';
+      const musicMuted = muted || HistGame.Audio.isMusicMuted();
+      const trackTitle = HistGame.Audio.getCurrentTrackTitle ? HistGame.Audio.getCurrentTrackTitle() : '';
+
+      ['btn-mute', 'btn-menu-mute'].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.textContent = muted ? '🔇' : '🔊';
+        btn.classList.toggle('is-muted', muted);
+        btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+        btn.title = muted ? 'Włącz wszystkie dźwięki' : 'Wycisz wszystkie dźwięki';
+      });
+
+      ['btn-music', 'btn-menu-music'].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.textContent = '🎵';
+        btn.classList.toggle('is-muted', musicMuted);
+        btn.setAttribute('aria-pressed', musicMuted ? 'true' : 'false');
+        if (musicMuted) {
+          btn.title = trackTitle
+            ? 'Włącz muzykę w tle (N) — ' + trackTitle
+            : 'Włącz muzykę w tle (N)';
+        } else {
+          btn.title = trackTitle
+            ? 'Wycisz muzykę w tle (N) — Teraz gra: ' + trackTitle
+            : 'Wycisz muzykę w tle (N)';
+        }
+      });
     },
 
     showScreen: function (screenName) {
       document.getElementById('screen-menu').classList.toggle('hidden', screenName !== 'menu');
       document.getElementById('screen-game').classList.toggle('hidden', screenName !== 'game');
       if (screenName === 'menu') {
+        HistGame.Audio.playMenuMusic();
+        this.syncAudioButtons();
         this.renderMenu();
       }
     },

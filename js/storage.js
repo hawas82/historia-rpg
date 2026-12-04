@@ -10,6 +10,7 @@
     return {
       heroGender: 'boy',
       muted: false,
+      musicMuted: false,
       levels: {}
     };
   }
@@ -41,6 +42,7 @@
       if (loaded && typeof loaded === 'object') {
         base.heroGender = loaded.heroGender === 'girl' ? 'girl' : 'boy';
         base.muted = Boolean(loaded.muted);
+        base.musicMuted = Boolean(loaded.musicMuted);
         base.levels = loaded.levels && typeof loaded.levels === 'object' ? loaded.levels : {};
       }
       this._state = base;
@@ -74,6 +76,15 @@
 
     setMuted: function (muted) {
       this.load().muted = Boolean(muted);
+      this.save();
+    },
+
+    isMusicMuted: function () {
+      return Boolean(this.load().musicMuted);
+    },
+
+    setMusicMuted: function (muted) {
+      this.load().musicMuted = Boolean(muted);
       this.save();
     },
 

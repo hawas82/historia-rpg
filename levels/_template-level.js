@@ -21,6 +21,21 @@
  * Dostępne ikony przedmiotów (`icon`):
  *   'cross', 'book', 'scroll', 'relic', 'coin', 'crown', 'sword', 'shield'
  *
+ * Muzyka w tle (`music`) — każdy poziom może mieć własny motyw zgodny z epoką:
+ *   1) Gotowy motyw epokowy (string):
+ *      'piastowie'      — wczesne średniowiecze (Chrzest Polski, pierwsi Piastowie)
+ *      'rozbicie'       — średniowieczna ballada (Rozbicie dzielnicowe)
+ *      'kazimierz'      — dworski taniec 6/8 (Czasy Kazimierza Wielkiego)
+ *      'grunwald'       — rycerski marsz (Jagiełło, Grunwald, XV w.)
+ *      'zloty_wiek'     — renesans na Wawelu (Złoty Wiek, XVI w.)
+ *      'rzeczypospolita' — uroczysty polonez 3/4 (XVII w.)
+ *      'zabory'         — pieśń patriotyczna (XVIII–XIX w.)
+ *      'niepodleglosc'  — marsz ku Niepodległej (XX w.)
+ *   2) Nadpisanie gotowego motywu: { theme: 'kazimierz', title: 'Własny tytuł', bpm: 108 }
+ *   3) Własna kompozycja nutowa: { title: 'Nazwa', bpm: 100, stepsPerBeat: 2, tracks: [{ instrument: 'flute', volume: 0.13, notes: [['D4', 2], ...] }] }
+ *   4) Własny plik MP3/OGG: { title: 'Nazwa', src: 'audio/moj-utwor.mp3', volume: 0.35 }
+ *   (Gdy pole `music` zostanie pominięte, silnik automatycznie dobierze inny motyw na podstawie `order`).
+ *
  * Wyróżnianie pojęć i dat w dialogach oraz Kronice:
  *   Otocz ważne słowo dwiema gwiazdkami, np. **1364 r.** lub **Kazimierz Wielki**.
  */
@@ -34,6 +49,7 @@
     order: 2,
     title: 'Poziom 2: Tytuł lekcji z książki',
     era: 'np. 1333 – 1370 r.',
+    music: 'kazimierz',
     description: 'Krótki opis tego, czego uczeń nauczy się na tej planszy.',
     heroSpawn: { x: 3, y: 3 },
     introSpeakerId: 'przewodnik',

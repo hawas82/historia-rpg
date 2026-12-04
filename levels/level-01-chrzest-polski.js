@@ -6,6 +6,7 @@
     order: 1,
     title: 'Poziom 1: Chrzest Polski i pierwsi królowie',
     era: '966 – 1025 r.',
+    music: 'piastowie',
     description:
       'Odwiedź gród Gniezno, wyspę biskupa Jordana, trakt misyjny i plac katedralny. Poznaj decyzję Mieszka I, zjazd gnieźnieński oraz koronację Bolesława Chrobrego.',
     heroSpawn: { x: 8, y: 8 },

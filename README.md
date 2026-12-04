@@ -14,6 +14,7 @@ Statyczna gra edukacyjna 2D RPG w stylu pixel-art do nauki historii Polski (klas
   - `Spacja`, `Enter` lub `E` — rozmowa z postaciami, podnoszenie przedmiotów i przechodzenie dialogów
   - `K` — otwarcie / zamknięcie **Kroniki wiedzy** (dostępnej także w trakcie quizów i mini-gier!)
   - `M` — otwarcie / zamknięcie **Dziennika misji**
+  - `N` — włączenie / wyciszenie muzyki w tle (dostępne także przyciskiem 🎵 w menu i w grze)
   - `Esc` — zamknięcie bieżącego okna
 - **Telefon / tablet:**
   - Ekranowy pad kierunkowy (po lewej) i przycisk akcji (po prawej) lub dotknięcie miejsca na mapie.
@@ -29,7 +30,7 @@ Statyczna gra edukacyjna 2D RPG w stylu pixel-art do nauki historii Polski (klas
 ## Jak dodać kolejną lekcję z książki?
 
 1. Skopiuj plik `levels/_template-level.js` pod nową nazwą, np. `levels/level-02-rozbicie-dzielnicowe.js`.
-2. Uzupełnij w środku mapę tekstową, postacie, przedmioty, misje, mini-gry oraz wpisy do Kroniki (możesz podesłać tekst lub zdjęcia notatek z książki, żeby wygenerować gotowy plik).
+2. Uzupełnij w środku mapę tekstową, postacie, przedmioty, misje, mini-gry, wpisy do Kroniki oraz pole `music` (gotowy motyw epokowy, własny zapis nutowy lub ścieżkę do pliku audio — zob. komentarz w `levels/_template-level.js`).
 3. Dodaj jedną linijkę przed `<script src="js/main.js"></script>` w `index.html`:
    ```html
    <script src="levels/level-02-rozbicie-dzielnicowe.js"></script>

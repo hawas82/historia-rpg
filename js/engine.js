@@ -88,6 +88,8 @@
 
       HistGame.UI.setLevel(level);
       HistGame.UI.showScreen('game');
+      HistGame.Audio.playLevelMusic(level);
+      HistGame.UI.syncAudioButtons();
 
       if (!snapshot && level.introDialogue && level.introDialogue.length > 0) {
         const speaker = (level.npcs || []).find((n) => n.id === level.introSpeakerId) || {
@@ -205,6 +207,13 @@
               HistGame.UI.openQuests();
             }
           }
+          return;
+        }
+
+        if (code === 'KeyN') {
+          e.preventDefault();
+          HistGame.Audio.toggleMusic();
+          HistGame.UI.syncAudioButtons();
           return;
         }
 

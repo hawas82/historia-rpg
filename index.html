@@ -21,6 +21,10 @@
             <h1>Kroniki Polski</h1>
             <p class="subtitle">Przygodowa gra RPG 2D do nauki historii (klasy 4–6)</p>
           </div>
+          <div class="menu-audio-controls">
+            <button type="button" id="btn-menu-music" class="btn btn-wood btn-sm" title="Włącz lub wycisz muzykę w tle (N)" aria-pressed="false">🎵</button>
+            <button type="button" id="btn-menu-mute" class="btn btn-wood btn-sm" title="Wycisz lub włącz wszystkie dźwięki" aria-pressed="false">🔊</button>
+          </div>
         </header>
 
         <div class="menu-grid">
@@ -92,7 +96,8 @@
             <span id="chronicle-badge" class="badge hidden">0</span>
           </button>
           <button type="button" id="btn-touch-toggle" class="btn btn-wood btn-sm" title="Pokaż lub ukryj przyciski dotykowe">🎮</button>
-          <button type="button" id="btn-mute" class="btn btn-wood btn-sm" title="Wycisz lub włącz dźwięki">🔊</button>
+          <button type="button" id="btn-music" class="btn btn-wood btn-sm" title="Włącz lub wycisz muzykę w tle (N)" aria-pressed="false">🎵</button>
+          <button type="button" id="btn-mute" class="btn btn-wood btn-sm" title="Wycisz lub włącz wszystkie dźwięki" aria-pressed="false">🔊</button>
         </div>
       </header>
 
@@ -209,6 +214,7 @@
   <script src="js/namespace.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/music.js"></script>
   <script src="js/sprites.js"></script>
   <script src="js/quests.js"></script>
   <script src="js/minigames.js"></script>
