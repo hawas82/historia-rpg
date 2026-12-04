@@ -23,6 +23,7 @@
           </div>
           <div class="menu-audio-controls">
             <button type="button" id="btn-menu-voice" class="btn btn-wood btn-sm" title="Włącz lub wyłącz czytanie rozmów (L)" aria-pressed="true">🗣️</button>
+            <button type="button" id="btn-menu-voice-settings" class="btn btn-wood btn-sm" title="Ustawienia głosów lektora">⚙️</button>
             <button type="button" id="btn-menu-music" class="btn btn-wood btn-sm" title="Włącz lub wycisz muzykę w tle (N)" aria-pressed="false">🎵</button>
             <button type="button" id="btn-menu-mute" class="btn btn-wood btn-sm" title="Wycisz lub włącz wszystkie dźwięki" aria-pressed="false">🔊</button>
           </div>
@@ -142,6 +143,7 @@
             <span id="dialogue-page" class="dialogue-page">1 / 1</span>
             <div class="dialogue-footer-actions">
               <button type="button" id="btn-dialogue-speak" class="btn btn-wood btn-sm" title="Odsłuchaj ponownie lub zatrzymaj (R)">🗣️ Odsłuchaj</button>
+              <button type="button" id="btn-dialogue-voice-settings" class="btn btn-wood btn-sm" title="Wybierz głos męski i żeński">⚙️</button>
               <button type="button" id="btn-dialogue-next" class="btn btn-gold">Dalej ▶</button>
             </div>
           </div>
@@ -210,6 +212,36 @@
         <div class="victory-actions">
           <button type="button" id="btn-replay-level" class="btn btn-wood">Zagraj ponownie</button>
           <button type="button" id="btn-victory-menu" class="btn btn-gold">Wróć do mapy lekcji</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- USTAWIENIA GŁOSÓW LEKTORA -->
+    <div id="voice-overlay" class="overlay overlay-voice hidden" role="dialog" aria-modal="true" aria-labelledby="voice-modal-title">
+      <div class="modal-card parchment-panel voice-card">
+        <header class="modal-header">
+          <div>
+            <h2 id="voice-modal-title">Głosy lektora</h2>
+            <p class="modal-subtitle">Wybierz głos dla postaci męskich i żeńskich oraz sprawdź brzmienie.</p>
+          </div>
+          <button type="button" id="btn-voice-close" class="btn btn-subtle btn-sm" aria-label="Zamknij ustawienia głosów">✕</button>
+        </header>
+        <div class="modal-body">
+          <div class="voice-field">
+            <label for="voice-male-select">Głos męski (Mieszko I, Otton III, Jordan, Kronikarz...)</label>
+            <div class="voice-row">
+              <select id="voice-male-select" class="voice-select"></select>
+              <button type="button" id="btn-test-male-voice" class="btn btn-gold btn-sm">▶ Test</button>
+            </div>
+          </div>
+          <div class="voice-field">
+            <label for="voice-female-select">Głos żeński (Księżna Dobrawa...)</label>
+            <div class="voice-row">
+              <select id="voice-female-select" class="voice-select"></select>
+              <button type="button" id="btn-test-female-voice" class="btn btn-gold btn-sm">▶ Test</button>
+            </div>
+          </div>
+          <div id="voice-status-note" class="voice-status-note" role="status"></div>
         </div>
       </div>
     </div>

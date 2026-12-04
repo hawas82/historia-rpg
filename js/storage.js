@@ -12,6 +12,8 @@
       muted: false,
       musicMuted: false,
       voiceEnabled: true,
+      voiceMaleName: '',
+      voiceFemaleName: '',
       levels: {}
     };
   }
@@ -45,6 +47,8 @@
         base.muted = Boolean(loaded.muted);
         base.musicMuted = Boolean(loaded.musicMuted);
         base.voiceEnabled = typeof loaded.voiceEnabled === 'boolean' ? loaded.voiceEnabled : true;
+        base.voiceMaleName = typeof loaded.voiceMaleName === 'string' ? loaded.voiceMaleName : '';
+        base.voiceFemaleName = typeof loaded.voiceFemaleName === 'string' ? loaded.voiceFemaleName : '';
         base.levels = loaded.levels && typeof loaded.levels === 'object' ? loaded.levels : {};
       }
       this._state = base;
@@ -97,6 +101,22 @@
 
     setVoiceEnabled: function (enabled) {
       this.load().voiceEnabled = Boolean(enabled);
+      this.save();
+    },
+
+    getPreferredVoice: function (gender) {
+      const state = this.load();
+      return gender === 'female' ? state.voiceFemaleName || '' : state.voiceMaleName || '';
+    },
+
+    setPreferredVoice: function (gender, voiceName) {
+      const state = this.load();
+      const val = typeof voiceName === 'string' ? voiceName : '';
+      if (gender === 'female') {
+        state.voiceFemaleName = val;
+      } else {
+        state.voiceMaleName = val;
+      }
       this.save();
     },
 

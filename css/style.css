@@ -794,6 +794,77 @@ body.hide-touch-controls .touch-controls {
   z-index: 50;
 }
 
+.overlay-voice {
+  z-index: 60;
+}
+
+.voice-card {
+  max-width: 540px;
+}
+
+.voice-card .modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.voice-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.voice-field label {
+  font-weight: 800;
+  font-size: 0.96rem;
+  color: var(--wood-dark);
+}
+
+.voice-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.voice-select {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--parchment-light);
+  border: 2px solid var(--wood-mid);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.voice-select:focus-visible {
+  outline: 3px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+.voice-status-note {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--parchment-edge);
+  background: var(--parchment-light);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.voice-status-note.is-ok {
+  border-color: #3f6f3b;
+  background: #edf6ea;
+}
+
+.voice-status-note.is-warn {
+  border-color: #b47727;
+  background: #fdf3de;
+}
+
 /* Okno dialogu RPG */
 .dialogue-box {
   width: 100%;

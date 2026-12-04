@@ -7,23 +7,36 @@
   let speaking = false;
   let speakToken = 0;
   let startTimer = null;
+  let voicesWaitCleanup = null;
   let activeUtterance = null;
   let cachedVoices = [];
   let listenersBound = false;
   const stateListeners = [];
+  const voicesListeners = [];
 
   const SPRITE_PROFILES = {
     dobrawa: { gender: 'female', pitch: 1.10, rate: 0.98 },
     hero_girl: { gender: 'female', pitch: 1.08, rate: 0.99 },
-    mieszko: { gender: 'male', pitch: 0.88, rate: 0.96 },
-    jordan: { gender: 'male', pitch: 0.90, rate: 0.93 },
-    kronikarz: { gender: 'male', pitch: 1.00, rate: 0.98 },
-    otton: { gender: 'male', pitch: 0.86, rate: 0.95 },
-    chrobry: { gender: 'male', pitch: 0.85, rate: 0.98 },
-    rycerz: { gender: 'male', pitch: 0.84, rate: 1.00 },
-    wedrowiec: { gender: 'male', pitch: 1.04, rate: 1.02 },
-    hero_boy: { gender: 'male', pitch: 1.04, rate: 0.99 }
+    mieszko: { gender: 'male', pitch: 0.92, fallbackMalePitch: 0.60, rate: 0.96 },
+    jordan: { gender: 'male', pitch: 0.94, fallbackMalePitch: 0.62, rate: 0.93 },
+    kronikarz: { gender: 'male', pitch: 1.00, fallbackMalePitch: 0.66, rate: 0.98 },
+    otton: { gender: 'male', pitch: 0.90, fallbackMalePitch: 0.58, rate: 0.95 },
+    chrobry: { gender: 'male', pitch: 0.89, fallbackMalePitch: 0.56, rate: 0.98 },
+    rycerz: { gender: 'male', pitch: 0.88, fallbackMalePitch: 0.55, rate: 1.00 },
+    wedrowiec: { gender: 'male', pitch: 1.04, fallbackMalePitch: 0.70, rate: 1.02 },
+    hero_boy: { gender: 'male', pitch: 1.04, fallbackMalePitch: 0.68, rate: 0.99 }
   };
+
+  const FEMALE_TAG_RE = /(?:^|[^a-z])female(?:[^a-z]|$)|kobiet|żeńsk|zensk|pl\+f\d|google\s*polski/i;
+  const MALE_TAG_RE = /(?:^|[^a-z])male(?:[^a-z]|$)|mężczyzn|męsk|mesk|pl\+m\d/i;
+
+  const FEMALE_CODE_RE = /pl[-_]pl[-_]x[-_](zpd|oda|afb)(?:[^a-z0-9]|$)|pl[-_]pl[-_](?:wavenet|standard|neural2)[-_](?:a|d|e|f)(?:[^a-z0-9]|$)/i;
+  const MALE_CODE_RE = /pl[-_]pl[-_]x[-_](bmg|jmk)(?:[^a-z0-9]|$)|pl[-_]pl[-_](?:wavenet|standard|neural2)[-_](?:b|c|g)(?:[^a-z0-9]|$)/i;
+
+  const FEMALE_NAME_RE = /(?:^|[^a-ząćęłńóśźż])(zofia|zosia|paulina|ewa|agnieszka|maja|katarzyna|anna|magda|magdalena|ola|alicja|monika|karolina|natalia|barbara|maria|joanna|ania|shelley|sandy|flo|grandma)(?=[^a-ząćęłńóśźż]|$)/i;
+  const MALE_NAME_RE = /(?:^|[^a-ząćęłńóśźż])(marek|krzysztof|adam|jacek|jan|piotr|paweł|pawel|tomasz|michał|michal|jakub|marcin|wojciech|robert|kamil|bartosz|maciej|łukasz|lukasz|andrzej|cezary|natan|reed|eddy|rocko|grandpa)(?=[^a-ząćęłńóśźż]|$)/i;
+
+  const ELOQUENCE_NOVELTY_RE = /(?:^|[^a-z])(reed|eddy|rocko|grandpa|shelley|sandy|flo|grandma)(?=[^a-z]|$)/i;
 
   const FEM_NOM_SAINTS = new Set([
     'jadwiga', 'kinga', 'anna', 'barbara', 'katarzyna', 'helena',
@@ -103,6 +116,16 @@
     }
   }
 
+  function emitVoicesChange() {
+    for (let i = 0; i < voicesListeners.length; i += 1) {
+      try {
+        voicesListeners[i]();
+      } catch (_) {
+        // Ignore listener errors
+      }
+    }
+  }
+
   function setDuck(active) {
     if (HistGame.Audio && typeof HistGame.Audio.setSpeechDuck === 'function') {
       HistGame.Audio.setSpeechDuck(Boolean(active));
@@ -114,11 +137,33 @@
     return Math.max(min, Math.min(max, val));
   }
 
+  function classifyVoiceGender(voice) {
+    if (!voice) return 'unknown';
+    const name = String(voice.name || voice.voiceURI || '');
+    if (!name) return 'unknown';
+
+    if (FEMALE_TAG_RE.test(name)) return 'female';
+    if (MALE_TAG_RE.test(name)) return 'male';
+
+    if (FEMALE_CODE_RE.test(name)) return 'female';
+    if (MALE_CODE_RE.test(name)) return 'male';
+
+    if (FEMALE_NAME_RE.test(name)) return 'female';
+    if (MALE_NAME_RE.test(name)) return 'male';
+
+    return 'unknown';
+  }
+
   function resolveCharacterProfile(npc) {
     const info = npc || {};
     const voiceCfg = info.voice && typeof info.voice === 'object' ? info.voice : {};
     const sprite = String(info.sprite || '').toLowerCase();
-    const base = SPRITE_PROFILES[sprite] || { gender: 'male', pitch: 0.98, rate: 0.98 };
+    const base = SPRITE_PROFILES[sprite] || {
+      gender: 'male',
+      pitch: 0.98,
+      fallbackMalePitch: 0.64,
+      rate: 0.98
+    };
 
     const labelText = (String(info.name || '') + ' ' + String(info.role || '')).toLowerCase();
     const looksFemaleByText = /(księżn|królow|księżnicz|cesarzow|kronikark|dobrawa)/.test(labelText);
@@ -133,20 +178,38 @@
     }
 
     const defaultPitch = gender === 'female' && base.gender !== 'female' ? 1.09 : base.pitch;
+    const defaultFallbackMalePitch = gender === 'male' ? base.fallbackMalePitch || 0.62 : defaultPitch;
     return {
       gender: gender,
-      pitch: clampNumber(voiceCfg.pitch, 0.84, 1.14, defaultPitch),
-      rate: clampNumber(voiceCfg.rate, 0.93, 1.03, base.rate),
+      pitch: clampNumber(voiceCfg.pitch, 0.50, 1.35, defaultPitch),
+      fallbackMalePitch: clampNumber(voiceCfg.fallbackMalePitch, 0.45, 0.95, defaultFallbackMalePitch),
+      rate: clampNumber(voiceCfg.rate, 0.85, 1.15, base.rate),
       voiceName: typeof voiceCfg.voiceName === 'string' ? voiceCfg.voiceName : null
     };
+  }
+
+  function getPolishVoiceObjects() {
+    const voices = refreshVoices();
+    if (!voices || voices.length === 0) return [];
+    return voices.filter((v) => /^pl([-_]|$)/i.test(String(v.lang || '')));
+  }
+
+  function hasNativePolishVoice(gender) {
+    const polishVoices = getPolishVoiceObjects();
+    return polishVoices.some((v) => classifyVoiceGender(v) === gender);
   }
 
   function pickPolishVoice(gender, preferredName) {
     const voices = refreshVoices();
     if (!voices || voices.length === 0) return null;
 
-    if (preferredName) {
-      const target = preferredName.toLowerCase();
+    const storedPref = HistGame.Storage && typeof HistGame.Storage.getPreferredVoice === 'function'
+      ? HistGame.Storage.getPreferredVoice(gender)
+      : '';
+    const effectivePref = preferredName || storedPref || null;
+
+    if (effectivePref) {
+      const target = String(effectivePref).toLowerCase();
       const exact = voices.find((v) => String(v.name || '').toLowerCase() === target);
       if (exact) return exact;
     }
@@ -154,30 +217,32 @@
     const polishVoices = voices.filter((v) => /^pl([-_]|$)/i.test(String(v.lang || '')));
     if (polishVoices.length === 0) return null;
 
-    const femRe = /(zosia|paulina|ewa|agnieszka|maja|katarzyna|anna|magda|ola|female|kobieta|google polski)/i;
-    const maleRe = /(krzysztof|marek|adam|jacek|jan|piotr|paweł|pawel|tomasz|male|mężczyzna)/i;
+    const hasNativeMale = polishVoices.some((v) => classifyVoiceGender(v) === 'male');
 
     let bestVoice = polishVoices[0];
-    let bestScore = -999;
+    let bestScore = -9999;
 
     for (let i = 0; i < polishVoices.length; i += 1) {
       const v = polishVoices[i];
       const name = String(v.name || '');
+      const vGender = classifyVoiceGender(v);
       let score = 0;
 
+      if (vGender === gender) {
+        score += 50;
+      } else if (vGender !== 'unknown') {
+        score -= 25;
+      }
+
       if (/^pl[-_]PL$/i.test(String(v.lang || ''))) score += 5;
-      if (/(natural|online|neural|wavenet|enhanced|premium)/i.test(name)) score += 6;
-      if (/google/i.test(name)) score += 3;
+      if (/(natural|online|neural|wavenet|enhanced|premium)/i.test(name)) score += 12;
+      if (ELOQUENCE_NOVELTY_RE.test(name)) score -= 4;
 
-      const isFem = femRe.test(name);
-      const isMale = maleRe.test(name);
-
-      if (gender === 'female') {
-        if (isFem) score += 12;
-        if (isMale) score -= 8;
-      } else {
-        if (isMale) score += 12;
-        if (isFem && !/google polski/i.test(name)) score -= 4;
+      if (gender === 'male' && !hasNativeMale) {
+        if (v.localService === true) score += 20;
+        if (/google/i.test(name) || v.localService === false) score -= 18;
+      } else if (gender === 'female') {
+        if (/google\s*polski/i.test(name)) score += 6;
       }
 
       if (v.default) score += 1;
@@ -189,6 +254,24 @@
     }
 
     return bestVoice;
+  }
+
+  function getPolishVoices() {
+    return getPolishVoiceObjects().map((v) => ({
+      name: String(v.name || ''),
+      lang: String(v.lang || ''),
+      localService: Boolean(v.localService),
+      gender: classifyVoiceGender(v),
+      default: Boolean(v.default)
+    }));
+  }
+
+  function getSelectedVoiceInfo(gender) {
+    const voice = pickPolishVoice(gender);
+    return {
+      voice: voice,
+      isNativeGenderMatch: Boolean(voice && classifyVoiceGender(voice) === gender)
+    };
   }
 
   function expandSaintWord(abbr, nextWord) {
@@ -294,6 +377,17 @@
     return chunks;
   }
 
+  function clearPendingTimers() {
+    if (startTimer) {
+      clearTimeout(startTimer);
+      startTimer = null;
+    }
+    if (voicesWaitCleanup) {
+      voicesWaitCleanup();
+      voicesWaitCleanup = null;
+    }
+  }
+
   function finishSpeech(token) {
     if (token !== speakToken) return;
     activeUtterance = null;
@@ -307,10 +401,14 @@
     listenersBound = true;
 
     const synth = getSynth();
+    const handleVoicesChanged = () => {
+      refreshVoices();
+      emitVoicesChange();
+    };
     if (synth && typeof synth.addEventListener === 'function') {
-      synth.addEventListener('voiceschanged', refreshVoices);
+      synth.addEventListener('voiceschanged', handleVoicesChanged);
     } else if (synth) {
-      synth.onvoiceschanged = refreshVoices;
+      synth.onvoiceschanged = handleVoicesChanged;
     }
 
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
@@ -354,6 +452,12 @@
     onStateChange: function (listener) {
       if (typeof listener === 'function') {
         stateListeners.push(listener);
+      }
+    },
+
+    onVoicesChange: function (listener) {
+      if (typeof listener === 'function') {
+        voicesListeners.push(listener);
       }
     },
 
@@ -407,17 +511,17 @@
 
       speakToken += 1;
       const myToken = speakToken;
-      if (startTimer) {
-        clearTimeout(startTimer);
-        startTimer = null;
-      }
+      clearPendingTimers();
 
       const profile = resolveCharacterProfile(npc);
-      refreshVoices();
-      const chosenVoice = pickPolishVoice(profile.gender, profile.voiceName);
 
       const startChunks = () => {
         if (myToken !== speakToken) return;
+        const chosenVoice = pickPolishVoice(profile.gender, profile.voiceName);
+        const isMaleFallback = profile.gender === 'male' && classifyVoiceGender(chosenVoice) !== 'male';
+        const effectivePitch = isMaleFallback ? profile.fallbackMalePitch : profile.pitch;
+        const effectiveRate = isMaleFallback ? Math.max(0.88, profile.rate * 0.96) : profile.rate;
+
         let idx = 0;
         speaking = true;
         setDuck(true);
@@ -440,8 +544,8 @@
 
           utt.lang = 'pl-PL';
           if (chosenVoice) utt.voice = chosenVoice;
-          utt.pitch = profile.pitch;
-          utt.rate = profile.rate;
+          utt.pitch = effectivePitch;
+          utt.rate = effectiveRate;
           utt.volume = 1.0;
 
           activeUtterance = utt;
@@ -473,12 +577,49 @@
         } catch (_) {
           // Ignore cancel errors
         }
+      }
+
+      const launchAfterVoices = () => {
+        if (myToken !== speakToken) return;
+        const currentVoices = refreshVoices();
+        if (currentVoices.length > 0) {
+          startChunks();
+          return;
+        }
+        let settled = false;
+        const finishWait = () => {
+          if (settled) return;
+          settled = true;
+          if (voicesWaitCleanup) {
+            voicesWaitCleanup();
+            voicesWaitCleanup = null;
+          }
+          startChunks();
+        };
+        const timer = setTimeout(finishWait, 180);
+        const onVoicesReady = () => {
+          if (refreshVoices().length > 0) {
+            finishWait();
+          }
+        };
+        if (typeof synth.addEventListener === 'function') {
+          synth.addEventListener('voiceschanged', onVoicesReady);
+        }
+        voicesWaitCleanup = () => {
+          clearTimeout(timer);
+          if (typeof synth.removeEventListener === 'function') {
+            synth.removeEventListener('voiceschanged', onVoicesReady);
+          }
+        };
+      };
+
+      if (needsCancel) {
         startTimer = setTimeout(() => {
           startTimer = null;
-          startChunks();
+          launchAfterVoices();
         }, 40);
       } else {
-        startChunks();
+        launchAfterVoices();
       }
 
       return true;
@@ -486,10 +627,7 @@
 
     stop: function () {
       speakToken += 1;
-      if (startTimer) {
-        clearTimeout(startTimer);
-        startTimer = null;
-      }
+      clearPendingTimers();
       const wasActive = speaking || Boolean(activeUtterance);
       activeUtterance = null;
       speaking = false;
@@ -511,7 +649,11 @@
 
     prepareSpokenText: prepareSpokenText,
     resolveCharacterProfile: resolveCharacterProfile,
+    classifyVoiceGender: classifyVoiceGender,
     pickPolishVoice: pickPolishVoice,
+    getPolishVoices: getPolishVoices,
+    hasNativePolishVoice: hasNativePolishVoice,
+    getSelectedVoiceInfo: getSelectedVoiceInfo,
     splitIntoChunks: splitIntoChunks
   };
 

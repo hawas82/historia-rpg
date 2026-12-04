@@ -20,6 +20,13 @@
           this.syncDialogueSpeechUi(speaking);
         });
       }
+      if (HistGame.Speech && typeof HistGame.Speech.onVoicesChange === 'function') {
+        HistGame.Speech.onVoicesChange(() => {
+          if (this.isVoiceSettingsOpen()) {
+            this.renderVoiceSettings();
+          }
+        });
+      }
       this.syncAudioButtons();
       this.syncDialogueSpeechUi(false);
     },
@@ -101,6 +108,50 @@
       if (speakBtn) {
         speakBtn.addEventListener('click', () => {
           this.toggleSpeakCurrentDialogue();
+        });
+      }
+
+      const openVoiceHandler = () => {
+        this.openVoiceSettings();
+      };
+
+      ['btn-menu-voice-settings', 'btn-dialogue-voice-settings'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', openVoiceHandler);
+      });
+
+      const voiceCloseBtn = document.getElementById('btn-voice-close');
+      if (voiceCloseBtn) {
+        voiceCloseBtn.addEventListener('click', () => this.closeVoiceSettings());
+      }
+
+      const maleSelect = document.getElementById('voice-male-select');
+      if (maleSelect) {
+        maleSelect.addEventListener('change', (e) => {
+          HistGame.Storage.setPreferredVoice('male', e.target.value);
+          this.renderVoiceSettings();
+        });
+      }
+
+      const femaleSelect = document.getElementById('voice-female-select');
+      if (femaleSelect) {
+        femaleSelect.addEventListener('change', (e) => {
+          HistGame.Storage.setPreferredVoice('female', e.target.value);
+          this.renderVoiceSettings();
+        });
+      }
+
+      const testMaleBtn = document.getElementById('btn-test-male-voice');
+      if (testMaleBtn) {
+        testMaleBtn.addEventListener('click', () => {
+          this._testVoiceGender('male');
+        });
+      }
+
+      const testFemaleBtn = document.getElementById('btn-test-female-voice');
+      if (testFemaleBtn) {
+        testFemaleBtn.addEventListener('click', () => {
+          this._testVoiceGender('female');
         });
       }
 
@@ -233,6 +284,13 @@
         btn.title = voiceOn
           ? 'Wyłącz automatyczne czytanie rozmów (L)'
           : 'Włącz automatyczne czytanie rozmów (L)';
+      });
+
+      ['btn-menu-voice-settings', 'btn-dialogue-voice-settings'].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.classList.toggle('hidden', !voiceSupported);
+        btn.disabled = !voiceSupported;
       });
     },
 
@@ -753,8 +811,103 @@
       document.getElementById('victory-overlay').classList.add('hidden');
     },
 
+    /* USTAWIENIA GŁOSÓW LEKTORA */
+    isVoiceSettingsOpen: function () {
+      const el = document.getElementById('voice-overlay');
+      return Boolean(el && !el.classList.contains('hidden'));
+    },
+
+    openVoiceSettings: function () {
+      this.renderVoiceSettings();
+      const el = document.getElementById('voice-overlay');
+      if (el) el.classList.remove('hidden');
+    },
+
+    closeVoiceSettings: function () {
+      const el = document.getElementById('voice-overlay');
+      if (el) el.classList.add('hidden');
+    },
+
+    _testVoiceGender: function (gender) {
+      if (!HistGame.Speech || !HistGame.Speech.isSupported()) return;
+      if (HistGame.Audio && HistGame.Audio.isMuted()) {
+        HistGame.Audio.toggleMute();
+        this.syncAudioButtons();
+      }
+      if (gender === 'female') {
+        HistGame.Speech.speak(
+          'Witaj! Jestem Dobrawa i opowiem Ci o dziejach Polski.',
+          { name: 'Księżna Dobrawa', role: 'Czeska księżniczka', sprite: 'dobrawa' },
+          { force: true }
+        );
+      } else {
+        HistGame.Speech.speak(
+          'Witaj w Gnieźnie! Jestem Mieszko Pierwszy z rodu Piastów.',
+          { name: 'Książę Mieszko I', role: 'Władca Polski', sprite: 'mieszko' },
+          { force: true }
+        );
+      }
+    },
+
+    renderVoiceSettings: function () {
+      const speech = HistGame.Speech;
+      const voices = speech && speech.getPolishVoices ? speech.getPolishVoices() : [];
+      const maleSelect = document.getElementById('voice-male-select');
+      const femaleSelect = document.getElementById('voice-female-select');
+      const noteEl = document.getElementById('voice-status-note');
+
+      const fillSelect = (selectEl, gender) => {
+        if (!selectEl) return;
+        const saved = HistGame.Storage ? HistGame.Storage.getPreferredVoice(gender) : '';
+        selectEl.innerHTML = '';
+
+        const autoOpt = document.createElement('option');
+        autoOpt.value = '';
+        autoOpt.textContent = 'Automatycznie (zalecane)';
+        selectEl.appendChild(autoOpt);
+
+        voices.forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v.name;
+          const gLabel = v.gender === 'male' ? 'męski' : v.gender === 'female' ? 'żeński' : 'nieokreślony';
+          opt.textContent = v.name + ' (' + gLabel + ')';
+          selectEl.appendChild(opt);
+        });
+
+        const hasSaved = saved && voices.some((v) => v.name === saved);
+        selectEl.value = hasSaved ? saved : '';
+      };
+
+      fillSelect(maleSelect, 'male');
+      fillSelect(femaleSelect, 'female');
+
+      if (noteEl && speech) {
+        noteEl.className = 'voice-status-note';
+        const maleInfo = speech.getSelectedVoiceInfo ? speech.getSelectedVoiceInfo('male') : { voice: null, isNativeGenderMatch: false };
+        const hasNativeMale = speech.hasNativePolishVoice ? speech.hasNativePolishVoice('male') : false;
+
+        if (voices.length === 0) {
+          noteEl.classList.add('is-warn');
+          noteEl.textContent =
+            'Twoja przeglądarka nie zgłosiła jeszcze listy polskich głosów. Upewnij się, że w systemie zainstalowano polski pakiet mowy.';
+        } else if (maleInfo.isNativeGenderMatch || hasNativeMale) {
+          const activeName = maleInfo.voice ? maleInfo.voice.name : 'głos męski';
+          noteEl.classList.add('is-ok');
+          noteEl.textContent =
+            'Aktywny głos męski: ' + activeName + '. Postacie męskie i żeńskie mówią różnymi głosami.';
+        } else {
+          noteEl.classList.add('is-warn');
+          noteEl.textContent =
+            'Ta przeglądarka udostępnia tylko żeńskie głosy polskie (' +
+            voices.map((v) => v.name).join(', ') +
+            '). Gra automatycznie obniża ton lokalnego głosu dla męskich postaci. Pełny naturalny głos męski (Microsoft Marek) działa od razu w przeglądarce Microsoft Edge lub na telefonie z Androidem / iOS.';
+        }
+      }
+    },
+
     isAnyModalOpen: function () {
       return (
+        this.isVoiceSettingsOpen() ||
         this.isDialogueOpen() ||
         HistGame.Minigames.isOpen() ||
         this.isQuestsOpen() ||
@@ -764,6 +917,10 @@
     },
 
     closeTopOverlay: function () {
+      if (this.isVoiceSettingsOpen()) {
+        this.closeVoiceSettings();
+        return true;
+      }
       if (this.isChronicleOpen()) {
         this.closeChronicle();
         return true;
@@ -784,6 +941,7 @@
     },
 
     closeAllOverlays: function () {
+      this.closeVoiceSettings();
       this.closeChronicle();
       this.closeQuests();
       this.closeDialogueImmediate();

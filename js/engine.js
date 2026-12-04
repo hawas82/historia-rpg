@@ -179,6 +179,10 @@
           return;
         }
 
+        if (HistGame.UI.isVoiceSettingsOpen && HistGame.UI.isVoiceSettingsOpen()) {
+          return;
+        }
+
         if (HistGame.UI.isDialogueOpen()) {
           if (code === 'Space' || code === 'Enter' || code === 'KeyE') {
             e.preventDefault();
