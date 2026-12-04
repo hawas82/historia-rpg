@@ -1,0 +1,133 @@
+(function () {
+  'use strict';
+
+  const HistGame = window.HistGame;
+  const STORAGE_KEY = 'kroniki_polski_rpg_v1';
+
+  let memoryFallback = null;
+
+  function defaultState() {
+    return {
+      heroGender: 'boy',
+      muted: false,
+      levels: {}
+    };
+  }
+
+  function cloneState(data) {
+    try {
+      return JSON.parse(JSON.stringify(data));
+    } catch (_) {
+      return defaultState();
+    }
+  }
+
+  const Storage = {
+    _state: null,
+
+    load: function () {
+      if (this._state) return this._state;
+      let loaded = null;
+      try {
+        const raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
+        if (raw) {
+          loaded = JSON.parse(raw);
+        }
+      } catch (_) {
+        loaded = memoryFallback;
+      }
+
+      const base = defaultState();
+      if (loaded && typeof loaded === 'object') {
+        base.heroGender = loaded.heroGender === 'girl' ? 'girl' : 'boy';
+        base.muted = Boolean(loaded.muted);
+        base.levels = loaded.levels && typeof loaded.levels === 'object' ? loaded.levels : {};
+      }
+      this._state = base;
+      return this._state;
+    },
+
+    save: function () {
+      const state = this.load();
+      memoryFallback = cloneState(state);
+      try {
+        if (window.localStorage) {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+      } catch (_) {
+        // Bezpieczny fallback w pamięci, np. w trybie prywatnym lub przy blokadzie file://
+      }
+    },
+
+    getHeroGender: function () {
+      return this.load().heroGender;
+    },
+
+    setHeroGender: function (gender) {
+      this.load().heroGender = gender === 'girl' ? 'girl' : 'boy';
+      this.save();
+    },
+
+    isMuted: function () {
+      return Boolean(this.load().muted);
+    },
+
+    setMuted: function (muted) {
+      this.load().muted = Boolean(muted);
+      this.save();
+    },
+
+    getLevelProgress: function (levelId) {
+      const state = this.load();
+      if (!state.levels[levelId]) {
+        state.levels[levelId] = {
+          completed: false,
+          bestStars: 0,
+          bestScore: 0,
+          maxScore: 0,
+          unlockedChronicleIds: [],
+          inProgress: null
+        };
+      }
+      return state.levels[levelId];
+    },
+
+    saveInProgress: function (levelId, snapshot) {
+      const entry = this.getLevelProgress(levelId);
+      entry.inProgress = cloneState(snapshot);
+      this.save();
+    },
+
+    clearInProgress: function (levelId) {
+      const entry = this.getLevelProgress(levelId);
+      entry.inProgress = null;
+      this.save();
+    },
+
+    completeLevel: function (levelId, stars, score, maxScore, chronicleIds) {
+      const entry = this.getLevelProgress(levelId);
+      entry.completed = true;
+      entry.bestStars = Math.max(entry.bestStars || 0, stars || 0);
+      entry.bestScore = Math.max(entry.bestScore || 0, score || 0);
+      entry.maxScore = Math.max(entry.maxScore || 0, maxScore || 0);
+      const merged = new Set([...(entry.unlockedChronicleIds || []), ...(chronicleIds || [])]);
+      entry.unlockedChronicleIds = Array.from(merged);
+      entry.inProgress = null;
+      this.save();
+    },
+
+    resetAll: function () {
+      this._state = defaultState();
+      memoryFallback = cloneState(this._state);
+      try {
+        if (window.localStorage) {
+          window.localStorage.removeItem(STORAGE_KEY);
+        }
+      } catch (_) {
+        // Ignore storage errors
+      }
+    }
+  };
+
+  HistGame.Storage = Storage;
+})();

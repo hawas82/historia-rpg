@@ -1,0 +1,24 @@
+(function () {
+  'use strict';
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const HistGame = window.HistGame;
+
+    HistGame.Storage.load();
+    HistGame.Audio.init();
+
+    HistGame.UI.init({
+      onStartLevel: function (levelId, forceFresh) {
+        const lvl = HistGame.getLevel(levelId);
+        if (!lvl) return;
+        HistGame.Engine.startLevel(lvl, Boolean(forceFresh));
+      },
+      onExitToMenu: function () {
+        HistGame.Engine.stop();
+        HistGame.UI.showScreen('menu');
+      }
+    });
+
+    HistGame.UI.showScreen('menu');
+  });
+})();

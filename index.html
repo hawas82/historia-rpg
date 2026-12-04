@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Kroniki Polski — dwuwymiarowa gra RPG w stylu pixel-art do nauki historii Polski dla uczniów klas 4–6.">
+  <title>Kroniki Polski — Historyczne RPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- EKRAN TYTUŁOWY I WYBÓR POZIOMU -->
+    <main id="screen-menu" class="screen">
+      <div class="menu-shell">
+        <header class="menu-header wood-panel">
+          <div class="crest-emblem" aria-hidden="true">⚔️</div>
+          <div class="title-block">
+            <h1>Kroniki Polski</h1>
+            <p class="subtitle">Przygodowa gra RPG 2D do nauki historii (klasy 4–6)</p>
+          </div>
+        </header>
+
+        <div class="menu-grid">
+          <!-- Wybór bohatera + sterowanie -->
+          <aside class="menu-sidebar">
+            <section class="parchment-panel hero-picker" aria-labelledby="hero-picker-title">
+              <h2 id="hero-picker-title">Twój kronikarz</h2>
+              <p class="panel-lead">Wybierz postać, którą wyruszysz w podróż po dziejach Polski:</p>
+              <div class="hero-options">
+                <button type="button" id="hero-boy-btn" class="hero-card is-selected" data-gender="boy" aria-pressed="true">
+                  <canvas id="hero-boy-preview" class="pixel-canvas" width="64" height="64"></canvas>
+                  <span class="hero-label">Młody kronikarz</span>
+                </button>
+                <button type="button" id="hero-girl-btn" class="hero-card" data-gender="girl" aria-pressed="false">
+                  <canvas id="hero-girl-preview" class="pixel-canvas" width="64" height="64"></canvas>
+                  <span class="hero-label">Młoda kronikarka</span>
+                </button>
+              </div>
+            </section>
+
+            <section class="parchment-panel controls-help" aria-labelledby="controls-title">
+              <h2 id="controls-title">Jak grać?</h2>
+              <ul class="help-list">
+                <li><strong>Ruch:</strong> klawisze <kbd>WASD</kbd> / strzałki, kliknięcie na mapie lub pad dotykowy.</li>
+                <li><strong>Rozmowa i przedmioty:</strong> <kbd>Spacja</kbd>, <kbd>Enter</kbd>, <kbd>E</kbd> albo przycisk akcji.</li>
+                <li><strong>Kronika wiedzy:</strong> <kbd>K</kbd> — zaglądaj do notatek w każdej chwili, także w trakcie quizu!</li>
+                <li><strong>Dziennik misji:</strong> <kbd>M</kbd> — sprawdź kolejne kroki zadań.</li>
+              </ul>
+            </section>
+          </aside>
+
+          <!-- Lista poziomów / lekcji -->
+          <section class="parchment-panel levels-section" aria-labelledby="levels-title">
+            <div class="section-head">
+              <div>
+                <h2 id="levels-title">Lekcje z podręcznika</h2>
+                <p class="panel-lead">Każdy rozdział to osobna mapa 2D z postaciami, zadaniami i sprawdzianem wiedzy.</p>
+              </div>
+              <button type="button" id="btn-reset-save" class="btn btn-subtle btn-sm" title="Wyczyść zapisane postępy">Wyczyść postęp</button>
+            </div>
+            <div id="level-list" class="level-list"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- EKRAN ROZGRYWKI -->
+    <section id="screen-game" class="screen hidden" aria-label="Plansza gry">
+      <header id="hud-bar" class="wood-panel">
+        <div class="hud-left">
+          <button type="button" id="btn-menu" class="btn btn-wood btn-sm" title="Wróć do wyboru lekcji">← Menu</button>
+          <div class="hud-title-wrap">
+            <span id="hud-level-title" class="hud-level-title">Poziom 1</span>
+            <span id="hud-progress" class="hud-progress">Misje: 0/5</span>
+          </div>
+        </div>
+
+        <div id="hud-active-quest" class="hud-quest-box" role="status">
+          <span class="quest-tag">Cel:</span>
+          <span id="hud-active-quest-text">Porozmawiaj z księciem Mieszkiem I</span>
+        </div>
+
+        <div class="hud-actions">
+          <button type="button" id="btn-quests" class="btn btn-wood btn-sm" title="Dziennik misji (M)">
+            📜 <span class="btn-text">Misje</span>
+          </button>
+          <button type="button" id="btn-chronicle" class="btn btn-gold btn-sm" title="Kronika wiedzy (K)">
+            📖 <span class="btn-text">Kronika</span>
+            <span id="chronicle-badge" class="badge hidden">0</span>
+          </button>
+          <button type="button" id="btn-touch-toggle" class="btn btn-wood btn-sm" title="Pokaż lub ukryj przyciski dotykowe">🎮</button>
+          <button type="button" id="btn-mute" class="btn btn-wood btn-sm" title="Wycisz lub włącz dźwięki">🔊</button>
+        </div>
+      </header>
+
+      <div id="game-stage">
+        <canvas id="game-canvas" width="720" height="480" tabindex="0"></canvas>
+
+        <div id="hud-inventory" class="hud-inventory hidden" aria-label="Zebrane przedmioty"></div>
+        <div id="zone-banner" class="zone-banner hidden" role="status"></div>
+        <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+        <!-- Sterowanie dotykowe (widoczne automatycznie na ekranach dotykowych lub po przełączeniu) -->
+        <div id="touch-controls" class="touch-controls" aria-label="Sterowanie dotykowe">
+          <div class="dpad" role="group" aria-label="Kierunki ruchu">
+            <button type="button" id="dpad-up" class="dpad-btn dpad-up" aria-label="Idź w górę">▲</button>
+            <button type="button" id="dpad-left" class="dpad-btn dpad-left" aria-label="Idź w lewo">◀</button>
+            <div class="dpad-center" aria-hidden="true"></div>
+            <button type="button" id="dpad-right" class="dpad-btn dpad-right" aria-label="Idź w prawo">▶</button>
+            <button type="button" id="dpad-down" class="dpad-btn dpad-down" aria-label="Idź w dół">▼</button>
+          </div>
+          <div class="touch-action-wrap">
+            <button type="button" id="btn-action" class="action-pad-btn">Działaj</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OKNO DIALOGU -->
+    <div id="dialogue-overlay" class="overlay overlay-dialogue hidden" role="dialog" aria-modal="true" aria-labelledby="dialogue-speaker">
+      <div class="dialogue-box wood-panel">
+        <div class="dialogue-portrait-frame">
+          <img id="dialogue-portrait" class="pixel-img" src="" alt="">
+        </div>
+        <div class="dialogue-content">
+          <div class="dialogue-header">
+            <h3 id="dialogue-speaker">Postać</h3>
+            <span id="dialogue-role" class="dialogue-role">Rola</span>
+          </div>
+          <p id="dialogue-text" class="dialogue-text"></p>
+          <div class="dialogue-footer">
+            <span id="dialogue-page" class="dialogue-page">1 / 1</span>
+            <button type="button" id="btn-dialogue-next" class="btn btn-gold">Dalej ▶</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OKNO MINI-GRY / QUIZU -->
+    <div id="minigame-overlay" class="overlay overlay-minigame hidden" role="dialog" aria-modal="true" aria-labelledby="minigame-title">
+      <div class="modal-card parchment-panel minigame-card">
+        <header class="modal-header">
+          <div class="modal-title-group">
+            <h2 id="minigame-title">Zadanie</h2>
+            <p id="minigame-subtitle" class="modal-subtitle"></p>
+          </div>
+          <div class="modal-header-actions">
+            <button type="button" id="btn-minigame-chronicle" class="btn btn-gold btn-sm">📖 Otwórz Kronikę</button>
+            <button type="button" id="btn-minigame-close" class="btn btn-subtle btn-sm" aria-label="Zamknij zadanie">✕</button>
+          </div>
+        </header>
+        <div id="minigame-body" class="modal-body"></div>
+        <div id="minigame-feedback" class="minigame-feedback hidden" role="status"></div>
+      </div>
+    </div>
+
+    <!-- DZIENNIK MISJI -->
+    <div id="quests-overlay" class="overlay overlay-quests hidden" role="dialog" aria-modal="true" aria-labelledby="quests-modal-title">
+      <div class="modal-card parchment-panel">
+        <header class="modal-header">
+          <div>
+            <h2 id="quests-modal-title">Dziennik misji</h2>
+            <p class="modal-subtitle">Śledź swoje zadania i sprawdzaj, do kogo warto teraz podejść.</p>
+          </div>
+          <button type="button" id="btn-quests-close" class="btn btn-subtle btn-sm" aria-label="Zamknij dziennik misji">✕</button>
+        </header>
+        <div id="quests-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- KRONIKA WIEDZY (wyższy z-index — otwiera się także nad mini-grą!) -->
+    <div id="chronicle-overlay" class="overlay overlay-chronicle hidden" role="dialog" aria-modal="true" aria-labelledby="chronicle-modal-title">
+      <div class="modal-card parchment-panel chronicle-card">
+        <header class="modal-header">
+          <div>
+            <h2 id="chronicle-modal-title">Kronika wiedzy</h2>
+            <p id="chronicle-stats" class="modal-subtitle">Odkryte wpisy: 0 / 0</p>
+          </div>
+          <button type="button" id="btn-chronicle-close" class="btn btn-subtle btn-sm" aria-label="Zamknij Kronikę">✕</button>
+        </header>
+        <div id="chronicle-body" class="modal-body chronicle-grid"></div>
+      </div>
+    </div>
+
+    <!-- EKRAN ZWYCIĘSTWA POZIOMU -->
+    <div id="victory-overlay" class="overlay overlay-victory hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+      <div class="modal-card parchment-panel victory-card">
+        <div class="victory-seal" aria-hidden="true">👑</div>
+        <h2 id="victory-title">Poziom ukończony!</h2>
+        <p id="victory-level-name" class="victory-level-name"></p>
+        <div id="victory-stars" class="victory-stars" aria-label="Zdobyte gwiazdki"></div>
+        <p id="victory-stats" class="victory-stats"></p>
+        <div class="victory-facts-wrap">
+          <h3>Najważniejsze wiadomości z tej lekcji</h3>
+          <ul id="victory-facts" class="victory-facts"></ul>
+        </div>
+        <div class="victory-actions">
+          <button type="button" id="btn-replay-level" class="btn btn-wood">Zagraj ponownie</button>
+          <button type="button" id="btn-victory-menu" class="btn btn-gold">Wróć do mapy lekcji</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Skrypty ładowane klasycznie dla 100% zgodności z file:// bez serwera -->
+  <script src="js/namespace.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/quests.js"></script>
+  <script src="js/minigames.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="levels/level-01-chrzest-polski.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

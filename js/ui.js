@@ -1,0 +1,643 @@
+(function () {
+  'use strict';
+
+  const HistGame = window.HistGame;
+
+  let zoneTimer = null;
+  let touchForced = null; // null = auto media query, true = forced on, false = forced off
+
+  const UI = {
+    _callbacks: {},
+    _dialogueState: null,
+    _currentLevel: null,
+
+    init: function (callbacks) {
+      this._callbacks = callbacks || {};
+      this._renderHeroPreviews();
+      this._bindEvents();
+      this.syncMuteButton();
+    },
+
+    _renderHeroPreviews: function () {
+      const drawPreview = (canvasId, spriteId) => {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const sprite = HistGame.Sprites.getCharacterCanvas(spriteId, 'down', 0);
+        ctx.drawImage(sprite, 0, 0, 16, 16, 4, 4, 56, 56);
+      };
+      drawPreview('hero-boy-preview', 'hero_boy');
+      drawPreview('hero-girl-preview', 'hero_girl');
+    },
+
+    _bindEvents: function () {
+      const boyBtn = document.getElementById('hero-boy-btn');
+      const girlBtn = document.getElementById('hero-girl-btn');
+
+      const setGender = (gender) => {
+        HistGame.Storage.setHeroGender(gender);
+        HistGame.Audio.talk();
+        this._updateGenderButtons();
+      };
+
+      boyBtn.addEventListener('click', () => setGender('boy'));
+      girlBtn.addEventListener('click', () => setGender('girl'));
+
+      document.getElementById('btn-reset-save').addEventListener('click', () => {
+        if (window.confirm('Czy na pewno chcesz wyczyścić wszystkie zapisane postępy i gwiazdki?')) {
+          HistGame.Storage.resetAll();
+          this.renderMenu();
+        }
+      });
+
+      document.getElementById('btn-menu').addEventListener('click', () => {
+        this.closeAllOverlays(false);
+        if (this._callbacks.onExitToMenu) this._callbacks.onExitToMenu();
+      });
+
+      document.getElementById('btn-quests').addEventListener('click', () => {
+        if (this.isQuestsOpen()) {
+          this.closeQuests();
+        } else {
+          this.openQuests();
+        }
+      });
+
+      document.getElementById('btn-chronicle').addEventListener('click', () => {
+        if (this.isChronicleOpen()) {
+          this.closeChronicle();
+        } else {
+          this.openChronicle();
+        }
+      });
+
+      document.getElementById('btn-minigame-chronicle').addEventListener('click', () => {
+        this.openChronicle();
+      });
+
+      document.getElementById('btn-minigame-close').addEventListener('click', () => {
+        HistGame.Minigames.close(false);
+      });
+
+      document.getElementById('btn-quests-close').addEventListener('click', () => this.closeQuests());
+      document.getElementById('btn-chronicle-close').addEventListener('click', () => this.closeChronicle());
+
+      document.getElementById('btn-dialogue-next').addEventListener('click', () => {
+        this.advanceDialogue();
+      });
+
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        HistGame.Audio.toggleMute();
+        this.syncMuteButton();
+      });
+
+      document.getElementById('btn-touch-toggle').addEventListener('click', () => {
+        if (touchForced === null) {
+          const currentlyShown = window.matchMedia('(pointer: coarse), (max-width: 900px)').matches;
+          touchForced = !currentlyShown;
+        } else {
+          touchForced = !touchForced;
+        }
+        document.body.classList.toggle('force-touch-controls', touchForced === true);
+        document.body.classList.toggle('hide-touch-controls', touchForced === false);
+      });
+
+      document.getElementById('btn-replay-level').addEventListener('click', () => {
+        this.closeVictory();
+        if (this._currentLevel && this._callbacks.onStartLevel) {
+          this._callbacks.onStartLevel(this._currentLevel.id, true);
+        }
+      });
+
+      document.getElementById('btn-victory-menu').addEventListener('click', () => {
+        this.closeVictory();
+        if (this._callbacks.onExitToMenu) this._callbacks.onExitToMenu();
+      });
+    },
+
+    _updateGenderButtons: function () {
+      const gender = HistGame.Storage.getHeroGender();
+      const boyBtn = document.getElementById('hero-boy-btn');
+      const girlBtn = document.getElementById('hero-girl-btn');
+      boyBtn.classList.toggle('is-selected', gender === 'boy');
+      boyBtn.setAttribute('aria-pressed', gender === 'boy' ? 'true' : 'false');
+      girlBtn.classList.toggle('is-selected', gender === 'girl');
+      girlBtn.setAttribute('aria-pressed', gender === 'girl' ? 'true' : 'false');
+    },
+
+    syncMuteButton: function () {
+      const btn = document.getElementById('btn-mute');
+      if (!btn) return;
+      const muted = HistGame.Audio.isMuted();
+      btn.textContent = muted ? '🔇' : '🔊';
+      btn.title = muted ? 'Włącz dźwięki' : 'Wycisz dźwięki';
+    },
+
+    showScreen: function (screenName) {
+      document.getElementById('screen-menu').classList.toggle('hidden', screenName !== 'menu');
+      document.getElementById('screen-game').classList.toggle('hidden', screenName !== 'game');
+      if (screenName === 'menu') {
+        this.renderMenu();
+      }
+    },
+
+    renderMenu: function () {
+      this._updateGenderButtons();
+      const list = document.getElementById('level-list');
+      list.innerHTML = '';
+
+      HistGame.levels.forEach((lvl) => {
+        const progress = HistGame.Storage.getLevelProgress(lvl.id);
+        const starsHtml = [1, 2, 3]
+          .map((n) =>
+            n <= (progress.bestStars || 0)
+              ? '<span>★</span>'
+              : '<span class="star-empty">☆</span>'
+          )
+          .join('');
+
+        const hasSaved = Boolean(progress.inProgress);
+        const unlockedEntries = (progress.unlockedChronicleIds || []).length;
+        const totalEntries = (lvl.chronicle || []).length;
+
+        const card = document.createElement('article');
+        card.className = 'level-card';
+        card.innerHTML =
+          '<div class="level-card-top">' +
+          '<div>' +
+          '<span class="level-era">' +
+          HistGame.escapeHtml(lvl.era || 'Historia Polski') +
+          '</span>' +
+          '<h3>' +
+          HistGame.escapeHtml(lvl.title) +
+          '</h3>' +
+          '</div>' +
+          '<div class="level-stars" aria-label="Najlepszy wynik: ' +
+          (progress.bestStars || 0) +
+          ' z 3 gwiazdek">' +
+          starsHtml +
+          '</div>' +
+          '</div>' +
+          '<p class="level-desc">' +
+          HistGame.escapeHtml(lvl.description || '') +
+          '</p>' +
+          '<div class="level-meta">' +
+          '<span>🗺️ Misje: ' +
+          (lvl.quests || []).length +
+          '</span>' +
+          '<span>📖 Kronika: ' +
+          unlockedEntries +
+          ' / ' +
+          totalEntries +
+          '</span>' +
+          (progress.completed ? '<span>✅ Ukończono</span>' : '<span>✨ Gotowy do odkrycia</span>') +
+          '</div>' +
+          '<div class="level-actions"></div>';
+
+        const actions = card.querySelector('.level-actions');
+
+        if (hasSaved) {
+          const contBtn = document.createElement('button');
+          contBtn.type = 'button';
+          contBtn.className = 'btn btn-gold';
+          contBtn.id = 'btn-continue-' + lvl.id;
+          contBtn.textContent = 'Kontynuuj przygodę ▶';
+          contBtn.addEventListener('click', () => {
+            if (this._callbacks.onStartLevel) this._callbacks.onStartLevel(lvl.id, false);
+          });
+
+          const restartBtn = document.createElement('button');
+          restartBtn.type = 'button';
+          restartBtn.className = 'btn btn-wood';
+          restartBtn.id = 'btn-restart-' + lvl.id;
+          restartBtn.textContent = 'Zacznij od nowa';
+          restartBtn.addEventListener('click', () => {
+            if (this._callbacks.onStartLevel) this._callbacks.onStartLevel(lvl.id, true);
+          });
+
+          actions.appendChild(contBtn);
+          actions.appendChild(restartBtn);
+        } else {
+          const playBtn = document.createElement('button');
+          playBtn.type = 'button';
+          playBtn.className = 'btn btn-gold';
+          playBtn.id = 'btn-play-' + lvl.id;
+          playBtn.textContent = progress.completed ? 'Zagraj ponownie ▶' : 'Rozpocznij lekcję ▶';
+          playBtn.addEventListener('click', () => {
+            if (this._callbacks.onStartLevel) this._callbacks.onStartLevel(lvl.id, true);
+          });
+          actions.appendChild(playBtn);
+        }
+
+        list.appendChild(card);
+      });
+
+      // Zapowiedź miejsca na kolejną lekcję z podręcznika
+      const nextNum = HistGame.levels.length + 1;
+      const placeholder = document.createElement('article');
+      placeholder.className = 'level-card is-placeholder';
+      placeholder.innerHTML =
+        '<div class="level-card-top">' +
+        '<div>' +
+        '<span class="level-era">Kolejny rozdział</span>' +
+        '<h3>Poziom ' +
+        nextNum +
+        ' — Miejsce na kolejną lekcję z książki</h3>' +
+        '</div>' +
+        '<div class="level-stars" aria-hidden="true">🔒</div>' +
+        '</div>' +
+        '<p class="level-desc">Gdy przygotujesz notatki z następnego tematu w podręczniku, wystarczy dodać plik poziomu w katalogu <code>levels/</code> (na podstawie szablonu <code>_template-level.js</code>).</p>';
+      list.appendChild(placeholder);
+    },
+
+    setLevel: function (level) {
+      this._currentLevel = level;
+      this.updateHud(level);
+    },
+
+    updateHud: function (level) {
+      const lvl = level || this._currentLevel;
+      if (!lvl) return;
+
+      const qs = HistGame.QuestSystem;
+      document.getElementById('hud-level-title').textContent = lvl.title;
+      document.getElementById('hud-progress').textContent =
+        'Misje: ' + qs.getCompletedCount() + '/' + qs.getTotalQuestCount();
+      document.getElementById('hud-active-quest-text').textContent = qs.getActiveQuestSummary();
+
+      const badge = document.getElementById('chronicle-badge');
+      if (qs.unreadChronicleCount > 0) {
+        badge.textContent = String(qs.unreadChronicleCount);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      // Pasek ekwipunku
+      const invEl = document.getElementById('hud-inventory');
+      invEl.innerHTML = '';
+      if (qs.inventory.length === 0) {
+        invEl.classList.add('hidden');
+      } else {
+        invEl.classList.remove('hidden');
+        qs.inventory.forEach((itemId) => {
+          const itemDef = (lvl.items || []).find((it) => it.id === itemId);
+          if (!itemDef) return;
+          const chip = document.createElement('div');
+          chip.className = 'inv-chip';
+          const img = document.createElement('img');
+          img.className = 'pixel-img';
+          img.src = HistGame.Sprites.getItemDataUrl(itemDef.icon);
+          img.alt = '';
+          const span = document.createElement('span');
+          span.textContent = itemDef.name;
+          chip.appendChild(img);
+          chip.appendChild(span);
+          invEl.appendChild(chip);
+        });
+      }
+    },
+
+    updateActionButton: function (label, highlight) {
+      const btn = document.getElementById('btn-action');
+      if (!btn) return;
+      btn.textContent = label || 'Działaj';
+      btn.classList.toggle('is-highlight', Boolean(highlight));
+    },
+
+    showZoneBanner: function (name) {
+      const el = document.getElementById('zone-banner');
+      if (!el || !name) return;
+      el.textContent = name;
+      el.classList.remove('hidden');
+      if (zoneTimer) clearTimeout(zoneTimer);
+      zoneTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2500);
+    },
+
+    showToast: function (message, kind) {
+      const container = document.getElementById('toast-container');
+      if (!container || !message) return;
+      const toast = document.createElement('div');
+      toast.className = 'toast' + (kind === 'success' ? ' is-success' : '');
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentNode) toast.parentNode.removeChild(toast);
+      }, 3400);
+    },
+
+    /* DIALOGI */
+    isDialogueOpen: function () {
+      return Boolean(this._dialogueState);
+    },
+
+    showDialogue: function (npc, pages, onDone) {
+      const safePages = Array.isArray(pages) && pages.length > 0 ? pages : ['Witaj, wędrowcze!'];
+      this._dialogueState = {
+        npc: npc,
+        pages: safePages,
+        index: 0,
+        onDone: onDone || function () {}
+      };
+
+      const overlay = document.getElementById('dialogue-overlay');
+      const portrait = document.getElementById('dialogue-portrait');
+      const speaker = document.getElementById('dialogue-speaker');
+      const role = document.getElementById('dialogue-role');
+
+      portrait.src = HistGame.Sprites.getPortraitDataUrl(npc.sprite || 'wedrowiec');
+      portrait.alt = npc.name || 'Postać';
+      speaker.textContent = npc.name || 'Postać';
+      role.textContent = npc.role || '';
+
+      overlay.classList.remove('hidden');
+      this._renderDialoguePage();
+      HistGame.Audio.talk();
+    },
+
+    _renderDialoguePage: function () {
+      const st = this._dialogueState;
+      if (!st) return;
+      const textEl = document.getElementById('dialogue-text');
+      const pageEl = document.getElementById('dialogue-page');
+      const nextBtn = document.getElementById('btn-dialogue-next');
+
+      textEl.innerHTML = HistGame.formatRichText(st.pages[st.index]);
+      pageEl.textContent = (st.index + 1) + ' / ' + st.pages.length;
+      nextBtn.textContent = st.index + 1 < st.pages.length ? 'Dalej ▶' : 'Zamknij ✓';
+    },
+
+    advanceDialogue: function () {
+      const st = this._dialogueState;
+      if (!st) return;
+      if (st.index + 1 < st.pages.length) {
+        st.index += 1;
+        this._renderDialoguePage();
+        HistGame.Audio.talk();
+      } else {
+        const done = st.onDone;
+        this._dialogueState = null;
+        document.getElementById('dialogue-overlay').classList.add('hidden');
+        done();
+      }
+    },
+
+    closeDialogueImmediate: function () {
+      if (!this._dialogueState) return;
+      this._dialogueState = null;
+      document.getElementById('dialogue-overlay').classList.add('hidden');
+    },
+
+    /* DZIENNIK MISJI */
+    isQuestsOpen: function () {
+      return !document.getElementById('quests-overlay').classList.contains('hidden');
+    },
+
+    openQuests: function () {
+      if (!this._currentLevel) return;
+      const body = document.getElementById('quests-body');
+      const qs = HistGame.QuestSystem;
+      const quests = this._currentLevel.quests || [];
+
+      const statusLabels = {
+        active: ['W trakcie', 'is-active'],
+        ready_to_turn_in: ['Gotowa do oddania!', 'is-available'],
+        available: ['Dostępna', 'is-available'],
+        completed: ['Ukończona ✓', 'is-done'],
+        locked: ['Zablokowana', 'is-locked']
+      };
+
+      const html = quests
+        .map((q) => {
+          const st = qs.getQuestState(q.id);
+          const [label, cls] = statusLabels[st] || ['Nieznana', 'is-locked'];
+          const cardCls =
+            'quest-card' +
+            (st === 'completed' ? ' is-completed' : st === 'locked' ? ' is-locked' : '');
+
+          const stepsHtml =
+            st !== 'locked' && q.steps && q.steps.length > 0
+              ? '<ul class="quest-steps">' +
+                q.steps
+                  .map((s) => {
+                    const done = qs.isStepDone(s.id) || st === 'completed';
+                    return (
+                      '<li class="' +
+                      (done ? 'is-done' : '') +
+                      '">' +
+                      HistGame.escapeHtml(s.description) +
+                      '</li>'
+                    );
+                  })
+                  .join('') +
+                '</ul>'
+              : '';
+
+          const giver = (this._currentLevel.npcs || []).find((n) => n.id === q.giverNpcId);
+          const giverHint =
+            st === 'available' || st === 'ready_to_turn_in'
+              ? '<p class="modal-subtitle">Rozmawiaj z: <strong>' +
+                HistGame.escapeHtml(giver ? giver.name : q.giverNpcId) +
+                '</strong></p>'
+              : '';
+
+          return (
+            '<article class="' +
+            cardCls +
+            '">' +
+            '<div class="quest-card-head">' +
+            '<h3>' +
+            HistGame.escapeHtml(q.title) +
+            '</h3>' +
+            '<span class="quest-status-pill ' +
+            cls +
+            '">' +
+            label +
+            '</span>' +
+            '</div>' +
+            '<p>' +
+            HistGame.escapeHtml(st === 'locked' ? 'Ukończ wcześniejsze misje, aby odblokować to zadanie.' : q.summary) +
+            '</p>' +
+            giverHint +
+            stepsHtml +
+            '</article>'
+          );
+        })
+        .join('');
+
+      body.innerHTML = '<div class="quest-list">' + html + '</div>';
+      document.getElementById('quests-overlay').classList.remove('hidden');
+    },
+
+    closeQuests: function () {
+      document.getElementById('quests-overlay').classList.add('hidden');
+    },
+
+    /* KRONIKA WIEDZY */
+    isChronicleOpen: function () {
+      return !document.getElementById('chronicle-overlay').classList.contains('hidden');
+    },
+
+    openChronicle: function () {
+      if (!this._currentLevel) return;
+      const qs = HistGame.QuestSystem;
+      qs.markChronicleRead();
+      this.updateHud(this._currentLevel);
+
+      const entries = this._currentLevel.chronicle || [];
+      const unlocked = qs.unlockedChronicleIds;
+
+      document.getElementById('chronicle-stats').textContent =
+        'Odkryte wpisy: ' + unlocked.length + ' / ' + entries.length;
+
+      const body = document.getElementById('chronicle-body');
+      body.innerHTML = entries
+        .map((entry) => {
+          const isUnlocked = unlocked.includes(entry.id);
+          if (!isUnlocked) {
+            return (
+              '<article class="chronicle-entry is-locked">' +
+              '<span class="chronicle-year">???</span>' +
+              '<h3>Nieodkryty wpis</h3>' +
+              '<p>' +
+              HistGame.escapeHtml(entry.lockedHint || 'Wykonuj misje i rozmawiaj z postaciami, aby odblokować ten fakt.') +
+              '</p>' +
+              '</article>'
+            );
+          }
+
+          return (
+            '<article class="chronicle-entry">' +
+            '<span class="chronicle-year">' +
+            HistGame.escapeHtml(entry.year || 'Historia') +
+            '</span>' +
+            '<h3>' +
+            HistGame.escapeHtml(entry.title) +
+            '</h3>' +
+            '<p>' +
+            HistGame.formatRichText(entry.text) +
+            '</p>' +
+            '</article>'
+          );
+        })
+        .join('');
+
+      document.getElementById('chronicle-overlay').classList.remove('hidden');
+    },
+
+    closeChronicle: function () {
+      document.getElementById('chronicle-overlay').classList.add('hidden');
+    },
+
+    /* EKRAN ZWYCIĘSTWA */
+    isVictoryOpen: function () {
+      return !document.getElementById('victory-overlay').classList.contains('hidden');
+    },
+
+    showVictory: function (level) {
+      const qs = HistGame.QuestSystem;
+      const stars = qs.computeStars();
+      const score = Math.max(0, 10 - qs.mistakes);
+      HistGame.Storage.completeLevel(level.id, stars, score, 10, qs.unlockedChronicleIds);
+      HistGame.Audio.levelWin();
+
+      document.getElementById('victory-level-name').textContent = level.title + ' (' + level.era + ')';
+
+      const starsHtml = [1, 2, 3]
+        .map((n, idx) => {
+          const filled = n <= stars;
+          return (
+            '<span class="star-pop" style="animation-delay:' +
+            idx * 0.12 +
+            's">' +
+            (filled ? '★' : '☆') +
+            '</span>'
+          );
+        })
+        .join('');
+      document.getElementById('victory-stars').innerHTML = starsHtml;
+
+      document.getElementById('victory-stats').innerHTML =
+        '<span class="stat-item">Ukończone misje: <strong>' +
+        qs.getCompletedCount() +
+        '/' +
+        qs.getTotalQuestCount() +
+        '</strong></span>' +
+        '<span class="stat-item">Wpisy w Kronice: <strong>' +
+        qs.unlockedChronicleIds.length +
+        '/' +
+        (level.chronicle || []).length +
+        '</strong></span>' +
+        '<span class="stat-item">Pomyłki w zadaniach: <strong>' +
+        qs.mistakes +
+        '</strong></span>';
+
+      const factsEl = document.getElementById('victory-facts');
+      const facts = (level.chronicle || []).filter((c) => qs.unlockedChronicleIds.includes(c.id));
+      factsEl.innerHTML = facts
+        .map(
+          (f) =>
+            '<li><strong>' +
+            HistGame.escapeHtml(f.year) +
+            ' — ' +
+            HistGame.escapeHtml(f.title) +
+            ':</strong> ' +
+            HistGame.formatRichText(f.shortRecap || f.text) +
+            '</li>'
+        )
+        .join('');
+
+      document.getElementById('victory-overlay').classList.remove('hidden');
+    },
+
+    closeVictory: function () {
+      document.getElementById('victory-overlay').classList.add('hidden');
+    },
+
+    isAnyModalOpen: function () {
+      return (
+        this.isDialogueOpen() ||
+        HistGame.Minigames.isOpen() ||
+        this.isQuestsOpen() ||
+        this.isChronicleOpen() ||
+        this.isVictoryOpen()
+      );
+    },
+
+    closeTopOverlay: function () {
+      if (this.isChronicleOpen()) {
+        this.closeChronicle();
+        return true;
+      }
+      if (this.isQuestsOpen()) {
+        this.closeQuests();
+        return true;
+      }
+      if (this.isDialogueOpen()) {
+        this.closeDialogueImmediate();
+        return true;
+      }
+      if (HistGame.Minigames.isOpen()) {
+        HistGame.Minigames.close(false);
+        return true;
+      }
+      return false;
+    },
+
+    closeAllOverlays: function () {
+      this.closeChronicle();
+      this.closeQuests();
+      this.closeDialogueImmediate();
+      if (HistGame.Minigames.isOpen()) {
+        HistGame.Minigames.close(false);
+      }
+      this.closeVictory();
+    }
+  };
+
+  HistGame.UI = UI;
+})();
