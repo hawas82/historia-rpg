@@ -194,6 +194,18 @@
           } else {
             signText = 'Drogowskaz: Północ — Gniezno, Zachód — Wyspa Chrzcielna, Wschód — Puszcza.';
           }
+        } else if (info.levelId === 'level-02-demokracja-szlachecka') {
+          if (typeof info.ty === 'number' && info.ty <= 10) {
+            signText = 'Drogowskaz: Zachód — Zagroda Szlachecka, Wschód — Zamek Sejmowy w Piotrkowie, Południe — Sejmik i Obóz.';
+          } else {
+            signText = 'Drogowskaz: Północ — Zagroda i Zamek Sejmowy, Zachód — Plac Sejmiku Ziemskiego, Wschód — Obóz Pospolitego Ruszenia.';
+          }
+        } else if (info.levelId === 'level-03-w-folwarku-szlacheckim') {
+          if (typeof info.ty === 'number' && info.ty <= 10) {
+            signText = 'Drogowskaz: Zachód — Dwór Szlachecki i Lamus, Wschód — Port w Gdańsku, Południe — Pola Folwarku i Wisła.';
+          } else {
+            signText = 'Drogowskaz: Północ — Mostem do Portu w Gdańsku, Zachód — Pola, Stodoła i Młyn, Wschód — Przystań Szkut nad Wisłą.';
+          }
         }
         return {
           newTile: null,
@@ -221,9 +233,44 @@
         };
 
       case 'D': {
-        const doorText = info.zoneId === 'katedra'
+        let doorText = info.zoneId === 'katedra'
           ? 'Puk, puk! Wielkie dębowe wrota katedry są zamknięte przed nabożeństwem.'
           : 'Puk, puk! Nikogo nie ma w chacie — wszyscy wyszli na dziedziniec.';
+
+        if (info.levelId === 'level-02-demokracja-szlachecka') {
+          if (info.zoneId === 'sejm_walny') {
+            doorText = 'Puk, puk! Za drzwiami zamku trwają uroczyste obrady trzech stanów sejmujących.';
+          } else if (info.zoneId === 'sejmik') {
+            doorText = 'Puk, puk! W izbie sejmikowej szlachta spisuje właśnie instrukcje dla swoich posłów.';
+          } else if (info.zoneId === 'oboz') {
+            doorText = 'Puk, puk! W namiocie rycerskim złożono zbroje i szable pospolitego ruszenia.';
+          } else {
+            doorText = 'Puk, puk! Nad drzwiami dworku wisi herb Nałęcz — wszyscy wyszli na dziedziniec.';
+          }
+        } else if (info.levelId === 'level-03-w-folwarku-szlacheckim') {
+          if (info.zoneId === 'port_gdansk') {
+            doorText = 'Puk, puk! W gdańskim spichlerzu nad Motławą piętrzą się worki zboża ze spławu.';
+          } else if (info.zoneId === 'szlak_wislany') {
+            doorText = 'Puk, puk! W nadrzecznym spichlerzu ziarno czeka na załadunek na szkuty!';
+          } else if (info.zoneId === 'folwark_pola') {
+            if (typeof info.tx === 'number' && typeof info.ty === 'number') {
+              if (info.tx <= 6 && info.ty <= 15) {
+                doorText = 'Puk, puk! W stodole słychać stukot cepów przy młóceniu zboża.';
+              } else if (info.tx >= 9 && info.ty <= 15) {
+                doorText = 'Puk, puk! Małe okienka spichlerza wietrzą ziarno i chronią je przed zepsuciem.';
+              } else if (info.tx <= 6 && info.ty >= 18) {
+                doorText = 'Puk, puk! W młynie żarna mielą właśnie żyto i pszenicę na mąkę.';
+              } else {
+                doorText = 'Puk, puk! W jednoizbowej chacie chłopskiej nikogo teraz nie ma — wszyscy pracują w polu.';
+              }
+            }
+          } else if (typeof info.tx === 'number' && info.tx <= 5) {
+            doorText = 'Puk, puk! W lamusie przechowywane są dawne zbroje, dokumenty i nieużywane sprzęty.';
+          } else {
+            doorText = 'Puk, puk! Ganek i narożne alkierze dworu stoją otworem dla gości.';
+          }
+        }
+
         return {
           newTile: null,
           bubble: doorText,
