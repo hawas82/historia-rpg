@@ -61,11 +61,35 @@ Statyczna gra edukacyjna 2D RPG w stylu pixel-art do nauki historii Polski (klas
 4. **Wstrzymał Słońce, ruszył Ziemię** (Mikołaj Kopernik) — Frombork, *O obrotach sfer niebieskich* (**1543 r.**), układ heliocentryczny vs geocentryczny, teleskop Galileusza + mini-gra *Oś czasu* (`1518 → 1521 → 1543 → 1599`).
 5. **Dziedzictwo Złotego Wieku** (Zygmunt I Stary) — Wzgórze Wawelskie dziś, banknot **200 zł** i egzamin finałowy.
 
+## Zawartość Poziomu 6: „Rzeczpospolita Obojga Narodów” (1569)
+
+1. **Droga do unii w Lublinie** (Zygmunt II August, Szlachcic Litewski, Mikołaj „Rudy” Radziwiłł) — unia personalna w Krewie (**1385 r.**), projekt w Mielniku (**1501 r.**), wojny z Moskwą, Podlasie, Wołyń i Ukraina + quiz.
+2. **Akt z 1 lipca 1569 roku** (Prymas Jakub Uchański) — unia realna, instytucje wspólne i odrębne, herb Orła i Pogoni + mini-gra *Łączenie par*.
+3. **Obraz „Unia lubelska” i 78 pieczęci** (Jan Matejko i Strażnik Archiwum) — dzieło z **1869 r.**, akt z 78 pieczęciami, koronacja w Krakowie + quiz.
+4. **Wielonarodowa Rzeczpospolita i pamięć o unii** (Kronikarz z Placu Litewskiego) — 800 tys. km², ponad 7 mln ludności (Polacy, Rusini, Litwini, Żydzi, Niemcy, Ormianie, Tatarzy), pomnik w Lublinie (**1826 r.**) i kopiec we Lwowie (**1869 r.**) + mini-gra *Oś czasu* (`1385 → 1501 → 1569 → 1869`).
+5. **Egzamin Rzeczypospolitej Obojga Narodów** (Zygmunt II August) — sprawdzian finałowy.
+
+## Zawartość Poziomu 7: „Państwo bez stosów” (XVI–XVII w.)
+
+1. **Akt konfederacji warszawskiej (1573 r.)** (Marszałek Sejmu i Szlachcic Innowierca) — tolerancja religijna, innowiercy, ucieczka katolickich Szkotów (*Stare Szkoty*) + quiz.
+2. **Szkoły reformacji: Pińczów i Raków** (Rektor z Pińczowa i Uczony z Rakowa) — luteranizm, kalwinizm, arianie (bracia polscy) i Akademia Rakowska + mini-gra *Łączenie par*.
+3. **Dzielnica pięciu świątyń** (Znawca Pięciu Świątyń) — bazylika Św. Krzyża w Warszawie, cerkiew w Chełmie, Kościół Pokoju w Świdnicy (UNESCO), Stara Synagoga w Krakowie, meczet w Kruszynianach + mini-gra *Łączenie par*.
+4. **Współczesna Polska wielu wyznań** (Opiekunka Dziedzictwa Wyznań) — wolność wyznania w Konstytucji RP i święto Chanuka + quiz.
+5. **Sprawdzian „Państwa bez stosów”** (Marszałek Sejmu) — egzamin finałowy.
+
+## Zawartość Poziomu 8: „Pierwsza wolna elekcja” (1572–1575)
+
+1. **Pierwsze bezkrólewie (1572–1573)** (Prymas Polski — Interrex i Szlachcic z Pola Elekcyjnego) — śmierć Zygmunta II Augusta, rola interrexa, pole elekcyjne na Woli (40 tys. szlachty), szopa senatorska i kandydaci z **1573 r.** + quiz.
+2. **Artykuły henrykowskie i pacta conventa** (Król Henryk Walezy) — zasady ustroju elekcyjnego, prawo wypowiedzenia posłuszeństwa i osobiste zobowiązania króla + mini-gra *Łączenie par*.
+3. **Uprawnienia króla elekcyjnego** (Szymon Starowolski) — ograniczenia władzy i samodzielne nominacje królewskie + quiz.
+4. **Ucieczka Walezego i Anna Jagiellonka** (Król Anna Jagiellonka i Kronikarz Wyborów Współczesnych) — ucieczka w **1574 r.** do Francji, rządy Anny Jagiellonki, skutki wolnych elekcji oraz współczesne wybory prezydenckie + mini-gra *Oś czasu* (`1569 → 1572 → 1573 → 1574`).
+5. **Egzamin pierwszej wolnej elekcji** (Prymas Polski — Interrex) — egzamin finałowy.
+
 ## Jak dodać kolejną lekcję z książki?
 
-1. Skopiuj plik `levels/_template-level.js` pod nową nazwą, np. `levels/level-06-szablon.js`.
+1. Skopiuj plik `levels/_template-level.js` pod nową nazwą, np. `levels/level-09-szablon.js`.
 2. Uzupełnij w środku mapę tekstową, postacie, przedmioty, misje, mini-gry, wpisy do Kroniki oraz pole `music` (gotowy motyw epokowy, własny zapis nutowy lub ścieżkę do pliku audio — zob. komentarz w `levels/_template-level.js`).
 3. Dodaj jedną linijkę przed `<script src="js/main.js"></script>` w `index.html`:
    ```html
-   <script src="levels/level-06-szablon.js"></script>
+   <script src="levels/level-09-szablon.js"></script>
    ```

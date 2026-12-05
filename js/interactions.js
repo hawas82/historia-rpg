@@ -218,6 +218,24 @@
           } else {
             signText = 'Drogowskaz: Północ — Wawel, Zachód — Drukarnia Pisarzy Odrodzenia, Wschód — Obserwatorium Kopernika we Fromborku.';
           }
+        } else if (info.levelId === 'level-06-rzeczpospolita-obojga-narodow') {
+          if (typeof info.ty === 'number' && info.ty <= 10) {
+            signText = 'Drogowskaz: Zachód — Zamek w Lublinie, Wschód — Galeria „Unii lubelskiej”, Południe — Obóz Szlachty i Plac Litewski.';
+          } else {
+            signText = 'Drogowskaz: Północ — Zamek i Galeria, Zachód — Obóz Szlachty, Wschód — Miasteczko Wielu Narodów i Plac Litewski.';
+          }
+        } else if (info.levelId === 'level-07-panstwo-bez-stosow') {
+          if (typeof info.ty === 'number' && info.ty <= 10) {
+            signText = 'Drogowskaz: Zachód — Warszawa (1573 r.), Wschód — Szkoły w Pińczowie i Rakowie, Południe — Dzielnica Świątyń.';
+          } else {
+            signText = 'Drogowskaz: Północ — Sejm i Szkoły Reformacji, Zachód — Pięć Świątyń Rzeczypospolitej, Wschód — Współczesne Wyznania.';
+          }
+        } else if (info.levelId === 'level-08-pierwsza-wolna-elekcja') {
+          if (typeof info.ty === 'number' && info.ty <= 10) {
+            signText = 'Drogowskaz: Zachód — Pole Elekcyjne na Woli, Wschód — Szopa Senatorska, Południe — Wawel i Trakt Elekcyjny.';
+          } else {
+            signText = 'Drogowskaz: Północ — Wola pod Warszawą, Zachód — Wawel Anny Jagiellonki, Wschód — Wybory Prezydenckie Dziś.';
+          }
         }
         return {
           newTile: null,
@@ -304,6 +322,50 @@
             doorText = 'Puk, puk! W katedrze we Fromborku spoczywają pisma i przyrządy astronomiczne Mikołaja Kopernika.';
           } else {
             doorText = 'Puk, puk! Złota kopuła kaplicy Zygmuntowskiej lśni nad wawelskimi krużgankami.';
+          }
+        } else if (info.levelId === 'level-06-rzeczpospolita-obojga-narodow') {
+          if (info.zoneId === 'plac_obrazu_matejki') {
+            doorText = 'Puk, puk! W Muzeum Lubelskim można podziwiać pięciometrowy obraz „Unia lubelska” Jana Matejki.';
+          } else if (info.zoneId === 'oboz_szlachty') {
+            doorText = 'Puk, puk! W kwaterach szlachty polskiej i litewskiej trwają burzliwe narady przed głosowaniem.';
+          } else if (info.zoneId === 'miasteczko_wielokulturowe') {
+            doorText = 'Puk, puk! W domach mieszczan różnych narodowości słychać rozmowy po polsku, rusku, litewsku i w jidysz.';
+          } else {
+            doorText = 'Puk, puk! W zamkowej sali sejmu w Lublinie posłowie oczekują na podpisanie aktu z 78 pieczęciami.';
+          }
+        } else if (info.levelId === 'level-07-panstwo-bez-stosow') {
+          if (info.zoneId === 'osrodki_reformacji') {
+            if (typeof info.tx === 'number' && info.tx <= 23) {
+              doorText = 'Puk, puk! W gimnazjum w Pińczowie uczniowie właśnie kończą wykład po polsku i łacinie.';
+            } else {
+              doorText = 'Puk, puk! W Akademii Rakowskiej kształci się młodzież ariańska z Polski i z zagranicy.';
+            }
+          } else if (info.zoneId === 'dzielnica_swiatyn') {
+            if (typeof info.tx === 'number' && typeof info.ty === 'number') {
+              if (info.tx <= 8 && info.ty <= 16) {
+                doorText = 'Puk, puk! Katolicka bazylika lśni bogato zdobionymi ołtarzami i malowidłami.';
+              } else if (info.tx >= 9 && info.ty <= 16) {
+                doorText = 'Puk, puk! Obok prawosławnej cerkwi stoi dzwonnica, a nad dachem wznosi się kopuła.';
+              } else if (info.tx <= 8 && info.ty >= 18) {
+                doorText = 'Puk, puk! W drewnianym protestanckim Kościele Pokoju zmieści się aż 7000 wiernych!';
+              } else {
+                doorText = 'Puk, puk! Zarówno w Starej Synagodze, jak i w meczecie w Kruszynianach szanuje się modlitwę sąsiadów.';
+              }
+            }
+          } else if (info.zoneId === 'plac_wspolczesny') {
+            doorText = 'Puk, puk! W domu wspólnoty przygotowano świecznik na ośmiodniowe święto Chanuka.';
+          } else {
+            doorText = 'Puk, puk! Na sejmie w Warszawie trwają prace nad Aktem konfederacji warszawskiej z 1573 roku.';
+          }
+        } else if (info.levelId === 'level-08-pierwsza-wolna-elekcja') {
+          if (info.zoneId === 'namiot_kandydatow') {
+            doorText = 'Puk, puk! W zadaszonej szopie senatorskiej senatorowie i posłowie liczą głosy województw.';
+          } else if (info.zoneId === 'wawel_ucieczka') {
+            doorText = 'Puk, puk! Na Wawelu król Anna Jagiellonka przyjmuje posłów po ucieczce Henryka Walezego.';
+          } else if (info.zoneId === 'trakt_skutkow') {
+            doorText = 'Puk, puk! W domu obrad przygotowano urnę na współczesne powszechne wybory prezydenckie.';
+          } else {
+            doorText = 'Puk, puk! Na polu elekcyjnym na Woli obóz szlachty rozbrzmiewa dyskusjami przed głosowaniem.';
           }
         }
 
