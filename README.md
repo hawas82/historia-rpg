@@ -45,11 +45,27 @@ Statyczna gra edukacyjna 2D RPG w stylu pixel-art do nauki historii Polski (klas
 4. **Żuraw gdański i statuty z 1496 roku** (Kupiec Gdański i Poseł Jana Olbrachta) — eksport i import w Gdańsku, **statuty piotrkowskie (1496 r.)**, wyprawa **1497 r.** + mini-gra *Oś czasu* (`1466 → 1493 → 1496 → 1505`).
 5. **Sprawdzian gospodarza Rzeczypospolitej** (Pan Jan z Folwarku) — współczesne dworki-muzea (Nowogródek Adama Mickiewicza) + egzamin finałowy.
 
+## Zawartość Poziomu 4: „W czasach ostatnich Jagiellonów” (1506–1570)
+
+1. **Początek rządów Zygmunta Starego** (Zygmunt I Stary i królowa Bona) — przyłączenie Mazowsza, ruch egzekucyjny, spór z Krzyżakami o II pokój toruński (**1466 r.**) + quiz.
+2. **Hołd pruski na krakowskim rynku** (Albrecht Hohenzollern i Stańczyk) — wojna **1519–1521**, Prusy Książęce, **hołd pruski (1525 r.)**, zakon krzyżacki dziś + mini-gra *Łączenie par*.
+3. **Smoleńsk i bitwa pod Orszą** (Dowódca spod Orszy) — wojna z Moskwą (**1514–1522**), utrata Smoleńska i zwycięstwo pod Orszą (**1514 r.**) + quiz.
+4. **Rywalizacja o Inflanty** (Zygmunt II August) — car Iwan IV Groźny, wojna o Inflanty (**1563–1570**) i ich podział + mini-gra *Oś czasu* (`1506 → 1514 → 1525 → 1563`).
+5. **Dziedzictwo ostatnich Jagiellonów** (Zygmunt I Stary) — akt lenny z **1525 r.** i egzamin finałowy.
+
+## Zawartość Poziomu 5: „Odrodzenie na ziemiach polskich” (XVI w.)
+
+1. **Renesansowy Wawel i królowa Bona** (Bartłomiej Berrecci i Bona Sforza) — „złoty wiek”, krużganki, arrasy, kaplica Zygmuntowska (**1519–1533**), włoszczyzna i Baranów Sandomierski + quiz.
+2. **Tajemnica dzwonu Zygmunt** (Mistrz Dzwonników) — dzwon Zygmunt (**13 VII 1521 r.**), Hans Behem, wymiary (12,5 t, 241 cm, 365 kg, 12 dzwonników, 30 km) + mini-gra *Łączenie par*.
+3. **Twórcy języka polskiego** (Mikołaj Rej i Jan Kochanowski) — polskie drukarnie, fraszki, Andrzej Frycz Modrzewski, Biblia Jakuba Wujka (**1599 r.**) + quiz.
+4. **Wstrzymał Słońce, ruszył Ziemię** (Mikołaj Kopernik) — Frombork, *O obrotach sfer niebieskich* (**1543 r.**), układ heliocentryczny vs geocentryczny, teleskop Galileusza + mini-gra *Oś czasu* (`1518 → 1521 → 1543 → 1599`).
+5. **Dziedzictwo Złotego Wieku** (Zygmunt I Stary) — Wzgórze Wawelskie dziś, banknot **200 zł** i egzamin finałowy.
+
 ## Jak dodać kolejną lekcję z książki?
 
-1. Skopiuj plik `levels/_template-level.js` pod nową nazwą, np. `levels/level-04-szablon.js`.
+1. Skopiuj plik `levels/_template-level.js` pod nową nazwą, np. `levels/level-06-szablon.js`.
 2. Uzupełnij w środku mapę tekstową, postacie, przedmioty, misje, mini-gry, wpisy do Kroniki oraz pole `music` (gotowy motyw epokowy, własny zapis nutowy lub ścieżkę do pliku audio — zob. komentarz w `levels/_template-level.js`).
 3. Dodaj jedną linijkę przed `<script src="js/main.js"></script>` w `index.html`:
    ```html
-   <script src="levels/level-04-szablon.js"></script>
+   <script src="levels/level-06-szablon.js"></script>
    ```

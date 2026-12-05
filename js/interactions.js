@@ -206,6 +206,18 @@
           } else {
             signText = 'Drogowskaz: Północ — Mostem do Portu w Gdańsku, Zachód — Pola, Stodoła i Młyn, Wschód — Przystań Szkut nad Wisłą.';
           }
+        } else if (info.levelId === 'level-04-ostatni-jagiellonowie') {
+          if (typeof info.ty === 'number' && info.ty <= 10) {
+            signText = 'Drogowskaz: Zachód — Dwór Jagiellonów, Wschód — Rynek w Krakowie (Hołd Pruski), Południe — Orsza i Inflanty.';
+          } else {
+            signText = 'Drogowskaz: Północ — Kraków, Zachód — Pole Bitwy pod Orszą, Wschód — Wybrzeże Inflant i Port w Rydze.';
+          }
+        } else if (info.levelId === 'level-05-odrodzenie-w-polsce') {
+          if (typeof info.ty === 'number' && info.ty <= 10) {
+            signText = 'Drogowskaz: Zachód — Dziedziniec Wawelu i Kaplica Zygmuntowska, Wschód — Wieża Zygmuntowska, Południe — Drukarnia i Frombork.';
+          } else {
+            signText = 'Drogowskaz: Północ — Wawel, Zachód — Drukarnia Pisarzy Odrodzenia, Wschód — Obserwatorium Kopernika we Fromborku.';
+          }
         }
         return {
           newTile: null,
@@ -268,6 +280,30 @@
             doorText = 'Puk, puk! W lamusie przechowywane są dawne zbroje, dokumenty i nieużywane sprzęty.';
           } else {
             doorText = 'Puk, puk! Ganek i narożne alkierze dworu stoją otworem dla gości.';
+          }
+        } else if (info.levelId === 'level-04-ostatni-jagiellonowie') {
+          if (info.zoneId === 'rynek_krakowski') {
+            doorText = 'Puk, puk! W Sukiennicach na krakowskim rynku kupcy wystawiają towary z całej Europy.';
+          } else if (info.zoneId === 'twierdza_orsza') {
+            doorText = 'Puk, puk! W warowni zgromadzono zapasy prochu i artylerię na obronę granic.';
+          } else if (info.zoneId === 'port_inflanty') {
+            doorText = 'Puk, puk! W domu kupieckim w Rydze spisuje się właśnie towary płynące przez Bałtyk.';
+          } else {
+            doorText = 'Puk, puk! W komnatach dworu Jagiellonów obradują posłowie nad sprawami Mazowsza i Prus.';
+          }
+        } else if (info.levelId === 'level-05-odrodzenie-w-polsce') {
+          if (info.zoneId === 'wieza_zygmuntowska') {
+            doorText = 'Puk, puk! Na szczycie Wieży Zygmuntowskiej wisi pięć dzwonów, w tym potężny dzwon Zygmunt.';
+          } else if (info.zoneId === 'drukarnia_pisarzy') {
+            if (typeof info.ty === 'number' && info.ty >= 19) {
+              doorText = 'Puk, puk! W składzie papieru leżą czyste arkusze gotowe do druku polskich książek.';
+            } else {
+              doorText = 'Puk, puk! W drukarni prasa właśnie odbija fraszki i polskie przekłady ksiąg!';
+            }
+          } else if (info.zoneId === 'obserwatorium_frombork') {
+            doorText = 'Puk, puk! W katedrze we Fromborku spoczywają pisma i przyrządy astronomiczne Mikołaja Kopernika.';
+          } else {
+            doorText = 'Puk, puk! Złota kopuła kaplicy Zygmuntowskiej lśni nad wawelskimi krużgankami.';
           }
         }
 
