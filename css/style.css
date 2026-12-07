@@ -1761,3 +1761,609 @@ body.hide-touch-controls .touch-controls {
     font-size: 0.94rem;
   }
 }
+
+/* ==========================================
+   EKRAN GRY ZRĘCZNOŚCIOWEJ (SPADAJĄCE KRONIKI)
+   ========================================== */
+#screen-arcade {
+  height: 100dvh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  gap: 8px;
+  overflow: hidden;
+}
+
+#arcade-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.arcade-stats-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.arcade-stat-pill {
+  padding: 4px 11px;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  background: rgba(20, 12, 6, 0.65);
+  border: 2px solid #24160b;
+  border-radius: var(--radius-sm);
+  color: var(--parchment-light);
+  white-space: nowrap;
+}
+
+.arcade-lives {
+  color: #fb7185;
+  letter-spacing: 2px;
+  font-size: 1.08rem;
+}
+
+.arcade-lives.is-practice {
+  color: var(--gold-bright);
+  letter-spacing: 0.02em;
+  font-size: 0.95rem;
+}
+
+.arcade-score {
+  color: var(--gold-bright);
+}
+
+.arcade-combo.is-hot {
+  background: linear-gradient(180deg, #9e2a2b 0%, #681718 100%);
+  border-color: var(--gold-bright);
+  color: var(--gold-soft);
+}
+
+.arcade-slow {
+  background: #1e3a5f;
+  border-color: #93c5fd;
+  color: #dbeafe;
+}
+
+#arcade-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #140d07;
+  border: 3px solid var(--wood-dark);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-panel);
+}
+
+#arcade-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.arcade-playfield {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 12px 10px;
+}
+
+.arcade-lanes-hitarea {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+}
+
+.arcade-lane-zone {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  outline: none;
+}
+
+.arcade-lane-zone:hover {
+  background: rgba(255, 240, 200, 0.03);
+}
+
+.arcade-block {
+  position: absolute;
+  z-index: 4;
+  width: min(310px, 46%);
+  padding: 9px 13px 10px;
+  background: linear-gradient(180deg, #fbf3df 0%, #ead5a7 100%);
+  color: var(--ink);
+  border: 3px solid var(--wood-dark);
+  border-radius: var(--radius-md);
+  box-shadow:
+    inset 0 0 0 2px var(--parchment-edge),
+    0 6px 14px rgba(14, 8, 3, 0.55);
+  text-align: center;
+  pointer-events: none;
+}
+
+.arcade-block-badge {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--wood-dark);
+  color: var(--gold-bright);
+  margin-bottom: 5px;
+}
+
+.arcade-block-text {
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: clamp(0.94rem, 2.2vw, 1.18rem);
+  line-height: 1.28;
+  word-break: break-word;
+}
+
+.arcade-block-arrows {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding: 0 6px;
+  font-size: 0.85rem;
+  color: var(--crimson-dark);
+  animation: arcadePulse 0.9s ease-in-out infinite;
+}
+
+.arcade-block.is-bonus {
+  background: linear-gradient(180deg, #fff5c0 0%, #f1c443 100%);
+  border-color: #7c4d08;
+}
+
+.arcade-block.is-bonus .arcade-block-badge {
+  background: #7c4d08;
+  color: #fff8db;
+}
+
+.arcade-block.is-slow {
+  background: linear-gradient(180deg, #eff6ff 0%, #bfdbfe 100%);
+  border-color: #1e40af;
+}
+
+.arcade-block.is-slow .arcade-block-badge {
+  background: #1e3a8a;
+  color: #e0f2fe;
+}
+
+.arcade-block.is-heal {
+  background: linear-gradient(180deg, #fff1f2 0%, #fecdd3 100%);
+  border-color: #9f1239;
+}
+
+.arcade-block.is-heal .arcade-block-badge {
+  background: #9f1239;
+  color: #fff1f2;
+}
+
+.arcade-block.is-reverse .arcade-block-badge {
+  background: #4c1d95;
+  color: #ede9fe;
+}
+
+.arcade-block.is-retry .arcade-block-badge {
+  background: #b45309;
+  color: #fef3c7;
+}
+
+.arcade-block.is-need-lane {
+  animation: arcadeShake 0.28s ease;
+}
+
+.arcade-gates {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr 78px 1fr;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.arcade-hero-slot {
+  pointer-events: none;
+}
+
+.arcade-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 82px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, var(--parchment-light) 0%, var(--parchment-mid) 100%);
+  color: var(--ink);
+  border: 3px solid var(--wood-dark);
+  border-bottom-width: 5px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-family: var(--font-body);
+  text-align: center;
+  box-shadow: 0 6px 14px rgba(10, 6, 2, 0.48);
+  transition: transform 0.1s ease, border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+.arcade-gate:hover {
+  transform: translateY(-2px);
+}
+
+.arcade-gate.is-targeted {
+  background: linear-gradient(180deg, #fff6cf 0%, #f6d56f 100%);
+  border-color: #7c4d08;
+  box-shadow: 0 0 0 3px rgba(242, 201, 76, 0.65), 0 8px 18px rgba(10, 6, 2, 0.55);
+  transform: translateY(-2px);
+}
+
+.arcade-gate.is-correct-flash {
+  background: linear-gradient(180deg, #dcfce7 0%, #86efac 100%);
+  border-color: #166534;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.75);
+}
+
+.arcade-gate.is-wrong-flash {
+  background: linear-gradient(180deg, #fee2e2 0%, #fca5a5 100%);
+  border-color: #991b1b;
+  animation: arcadeShake 0.34s ease;
+}
+
+.arcade-gate-key {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 1px 8px;
+  background: var(--wood-dark);
+  color: var(--gold-bright);
+  border-radius: 4px;
+}
+
+.arcade-gate-text {
+  font-weight: 800;
+  font-size: clamp(0.86rem, 1.75vw, 1.02rem);
+  line-height: 1.3;
+}
+
+.arcade-controls-bar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.arcade-correction {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  z-index: 8;
+  width: min(540px, calc(100% - 28px));
+  padding: 14px 18px;
+  background: var(--parchment-light);
+  border: 3px solid var(--crimson);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 28px rgba(10, 5, 2, 0.7);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.arcade-correction-tag {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  color: var(--crimson-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.arcade-correction-pair {
+  font-size: 1.05rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.arcade-corr-arrow {
+  color: var(--crimson);
+  font-weight: 800;
+  margin: 0 4px;
+}
+
+.arcade-overlay-card {
+  position: relative;
+  z-index: 9;
+  width: min(650px, calc(100% - 24px));
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+
+.arcade-overlay-card h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  color: var(--crimson-dark);
+}
+
+.arcade-intro-level {
+  font-weight: 800;
+  color: var(--wood-dark);
+  font-size: 1.04rem;
+}
+
+.arcade-mastery-box {
+  background: var(--parchment-light);
+  border: 2px solid var(--parchment-edge);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.arcade-mastery-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--wood-dark);
+}
+
+.arcade-record-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold);
+  color: #78350f;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+}
+
+.arcade-new-record {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--crimson);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+}
+
+.arcade-mastery-track {
+  height: 12px;
+  background: #dfd0b0;
+  border: 2px solid var(--wood-mid);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.arcade-mastery-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2c6e49 0%, #4ade80 100%);
+  transition: width 0.3s ease;
+}
+
+.arcade-mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.arcade-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 12px;
+  background: var(--parchment-light);
+  border: 3px solid var(--wood-mid);
+  border-bottom-width: 5px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  color: var(--ink);
+  font-family: var(--font-body);
+  text-align: center;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.arcade-mode-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.03);
+}
+
+.arcade-mode-btn.is-challenge {
+  background: linear-gradient(180deg, #fff5d6 0%, #f5dc93 100%);
+  border-color: var(--crimson-dark);
+}
+
+.arcade-mode-btn.is-practice {
+  background: linear-gradient(180deg, #eefaf2 0%, #cbead5 100%);
+  border-color: var(--emerald);
+}
+
+.arcade-mode-icon {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.arcade-mode-name {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 700;
+}
+
+.arcade-mode-desc {
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.arcade-controls-hint {
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+}
+
+.arcade-overlay-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.arcade-pause-card {
+  width: min(400px, calc(100% - 24px));
+}
+
+.arcade-pause-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.arcade-summary-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.arcade-sum-stat {
+  min-width: 112px;
+  padding: 8px 12px;
+  background: var(--parchment-light);
+  border: 2px solid var(--parchment-edge);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.arcade-sum-stat span {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.arcade-sum-stat strong {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--wood-dark);
+}
+
+.arcade-review-wrap {
+  text-align: left;
+  background: var(--parchment-light);
+  border: 2px solid var(--parchment-edge);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+}
+
+.arcade-review-wrap h3 {
+  font-size: 1rem;
+  margin-bottom: 6px;
+  color: var(--wood-dark);
+}
+
+.arcade-review-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.arcade-review-list li.is-perfect {
+  list-style: none;
+  margin-left: -18px;
+  color: var(--emerald);
+  font-weight: 700;
+}
+
+@keyframes arcadePulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.98); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+
+@keyframes arcadeShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+@media (max-width: 860px) {
+  #arcade-hud {
+    flex-wrap: wrap;
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .arcade-stats-bar {
+    order: 3;
+    flex: 1 0 100%;
+    gap: 6px;
+  }
+
+  .arcade-stat-pill {
+    font-size: 0.86rem;
+    padding: 3px 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .arcade-mode-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .arcade-gates {
+    grid-template-columns: 1fr 48px 1fr;
+    gap: 6px;
+  }
+
+  .arcade-gate {
+    min-height: 74px;
+    padding: 8px 9px;
+  }
+
+  .arcade-block {
+    width: min(260px, 47%);
+    padding: 7px 10px 8px;
+  }
+
+  .arcade-overlay-card {
+    padding: 16px 14px;
+  }
+}
+

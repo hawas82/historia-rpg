@@ -628,6 +628,25 @@
         text: 'Obecnie polski parlament składa się z **Sejmu i Senatu** wybieranych w wyborach powszechnych. Kandydować może każdy niekaralny obywatel (do Sejmu od **21 lat**, do Senatu od **30 lat**). Wspólne obrady obu izb to **Zgromadzenie Narodowe**.',
         shortRecap: 'Dziś w **Sejmie** (21 lat) i **Senacie** (30 lat) zasiadać może każdy obywatel; razem tworzą **Zgromadzenie Narodowe**.'
       }
-    ]
+    ],
+
+    arcade: {
+      theme: 'sejm',
+      subtitle: 'Izba sejmowa, herby i konstytucje szlacheckie',
+      cards: [
+        { id: 'c1', cue: '1493 r.', answer: 'Ukształtowanie się dwuizbowego sejmu walnego', category: 'date' },
+        { id: 'c2', cue: '1505 r.', answer: 'Uchwalenie konstytucji Nihil novi w Radomiu', category: 'date' },
+        { id: 'c3', cue: 'Nihil novi', answer: '„Nic nowego bez zgody Senatu i izby poselskiej”', category: 'term' },
+        { id: 'c4', cue: 'Magnateria', answer: 'Najbogatsza warstwa szlachty z wielkimi majątkami', category: 'term' },
+        { id: 'c5', cue: 'Gołota', answer: 'Szlachta nieposiadająca własnej ziemi', category: 'term' },
+        { id: 'c6', cue: 'Szlachta zagrodowa', answer: 'Drobna szlachta samodzielnie uprawiająca swoje pole', category: 'term' },
+        { id: 'c7', cue: 'Sejmik ziemski', answer: 'Lokalny zjazd szlachty wybierający posłów z instrukcjami', category: 'term' },
+        { id: 'c8', cue: 'Pospolite ruszenie', answer: 'Obowiązek obrony kraju przez całą szlachtę na wezwanie', category: 'term' },
+        { id: 'c9', cue: 'Królewszczyzny', answer: 'Majątki państwowe nadawane przez króla w dzierżawę', category: 'term' },
+        { id: 'c10', cue: 'Hetman', answer: 'Naczelny dowódca wojsk Rzeczypospolitej', category: 'person' },
+        { id: 'c11', cue: 'Kanclerz', answer: 'Urzędnik kierujący kancelarią i polityką zagraniczną', category: 'person' },
+        { id: 'c12', cue: 'Podskarbi', answer: 'Urzędnik zarządzający skarbem i finansami państwa', category: 'person' }
+      ]
+    }
   });
 })();

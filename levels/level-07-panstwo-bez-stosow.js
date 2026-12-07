@@ -616,6 +616,25 @@
         text: 'Dzięki zasadzie tolerancji z **1573 r.** w Rzeczypospolitej nie prześladowano ludzi za wiarę tak jak na Zachodzie Europy, a z jej wielokulturowości czerpały sztuka, szkolnictwo i literatura.',
         shortRecap: 'Zasada **tolerancji religijnej** z **1573 r.** uchroniła Polskę przed wojnami religijnymi.'
       }
-    ]
+    ],
+
+    arcade: {
+      theme: 'swiatynie',
+      subtitle: 'Dzielnica pięciu świątyń i akt tolerancji religijnej',
+      cards: [
+        { id: 'c1', cue: '1573 r.', answer: 'Uchwalenie aktu konfederacji warszawskiej', category: 'date' },
+        { id: 'c2', cue: 'Konfederacja warszawska', answer: 'Dokument gwarantujący wolność wyznania i pokój religijny', category: 'term' },
+        { id: 'c3', cue: '„Państwo bez stosów”', answer: 'Określenie Rzeczypospolitej z powodu tolerancji religijnej', category: 'term' },
+        { id: 'c4', cue: 'Innowiercy', answer: 'Osoby wyznające religię inną niż dominujący katolicyzm', category: 'term' },
+        { id: 'c5', cue: 'Luteranizm', answer: 'Wyznanie protestanckie popularne w miastach (Gdańsk, Toruń)', category: 'term' },
+        { id: 'c6', cue: 'Kalwinizm', answer: 'Wyznanie popularne wśród szlachty (gimnazjum w Pińczowie)', category: 'term' },
+        { id: 'c7', cue: 'Arianie (bracia polscy)', answer: 'Odrzucali przemoc i zwalniali chłopów z pańszczyzny', category: 'term' },
+        { id: 'c8', cue: 'Akademia Rakowska', answer: 'Słynna szkoła braci polskich (arian) w Rakowie', category: 'term' },
+        { id: 'c9', cue: 'Kościół Pokoju', answer: 'Drewniana świątynia ewangelicka w Świdnicy (lista UNESCO)', category: 'term' },
+        { id: 'c10', cue: 'Stara Synagoga', answer: 'Zabytkowa XV-wieczna świątynia żydowska w Krakowie', category: 'term' },
+        { id: 'c11', cue: 'Meczet w Kruszynianach', answer: 'Zabytkowa drewniana świątynia polskich Tatarów', category: 'term' },
+        { id: 'c12', cue: 'Stare Szkoty', answer: 'Osada pod Gdańskiem, gdzie schronili się katoliccy Szkoci', category: 'term' }
+      ]
+    }
   });
 })();

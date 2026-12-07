@@ -605,6 +605,25 @@
         text: 'Dziś prezydenta Polski wybierają w wyborach powszechnych **wszyscy pełnoletni obywatele** z prawami wyborczymi (niezależnie od majątku czy pochodzenia). Prezydentem może zostać wyłącznie obywatel RP na maksymalnie **dwie pięcioletnie kadencje**, a przed głosowaniem odbywają się **debaty prezydenckie**.',
         shortRecap: 'Dziś prezydenta wybierają wszyscy pełnoletni obywatele RP na najwyżej **dwie pięcioletnie kadencje**.'
       }
-    ]
+    ],
+
+    arcade: {
+      theme: 'wola',
+      subtitle: 'Pole elekcyjne na Woli i wybór pierwszego króla elekcyjnego',
+      cards: [
+        { id: 'c1', cue: '1572 r.', answer: 'Śmierć Zygmunta II Augusta i początek pierwszego bezkrólewia', category: 'date' },
+        { id: 'c2', cue: '1573 r.', answer: 'Pierwsza wolna elekcja i wybór Henryka Walezego', category: 'date' },
+        { id: 'c3', cue: '1574 r.', answer: 'Potajemna ucieczka Henryka Walezego do Francji', category: 'date' },
+        { id: 'c4', cue: '1575 r.', answer: 'Powierzenie władzy Annie Jagiellonce jako królowi Polski', category: 'date' },
+        { id: 'c5', cue: 'Interrex', answer: 'Prymas Polski sprawujący władzę w czasie bezkrólewia', category: 'person' },
+        { id: 'c6', cue: 'Henryk Walezy', answer: 'Pierwszy król elekcyjny Polski, książę francuski', category: 'person' },
+        { id: 'c7', cue: 'Anna Jagiellonka', answer: 'Siostra Zygmunta Augusta koronowana na króla Polski', category: 'person' },
+        { id: 'c8', cue: 'Szymon Starowolski', answer: 'Pisarz opisujący ograniczenia i prawa króla elekcyjnego', category: 'person' },
+        { id: 'c9', cue: 'Wola pod Warszawą', answer: 'Miejsce zjazdów szlachty na pole elekcyjne', category: 'term' },
+        { id: 'c10', cue: 'Artykuły henrykowskie', answer: 'Stałe zasady ustroju i prawo wypowiedzenia posłuszeństwa', category: 'term' },
+        { id: 'c11', cue: 'Pacta conventa', answer: 'Osobiste zobowiązania każdego nowo wybranego króla', category: 'term' },
+        { id: 'c12', cue: 'Skutki wolnych elekcji', answer: 'Spory, przekupstwo, wpływy sąsiadów i słabsza władza króla', category: 'term' }
+      ]
+    }
   });
 })();

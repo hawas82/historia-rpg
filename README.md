@@ -23,6 +23,13 @@ Statyczna gra edukacyjna 2D RPG w stylu pixel-art do nauki historii Polski (klas
 - **Telefon / tablet:**
   - Ekranowy pad kierunkowy (po lewej) i przycisk akcji (po prawej) lub dotknięcie miejsca na mapie.
 
+## Gra zręcznościowa „Spadające Kroniki”
+
+Na karcie każdego rozdziału w menu głównym (oraz na ekranie zwycięstwa po ukończeniu lekcji) znajduje się przycisk **🎮 Gra zręcznościowa**, uruchamiający tryb utrwalania wiedzy:
+- **Dwa tryby gry:** **⚔️ Wyzwanie** (3 serca, rosnące tempo, combo, klocki specjalne i medale) oraz **📖 Spokojna powtórka** (stałe łagodne tempo bez utraty żyć, 15 klocków).
+- **Adaptacyjne zapamiętywanie:** błędnie dopasowane daty, postacie i pojęcia wracają częściej po 2–3 kolejnych klockach, a dobrze opanowane pojawiają się rzadziej (z czasem także w wersji odwróconej).
+- **Sterowanie:** `A`/`D` lub strzałki `◀`/`▶` (albo kliknięcie/dotknięcie lewej lub prawej strony planszy), a `↓` / `Spacja` przyspiesza opadanie.
+
 ## Zawartość Poziomu 1: „Chrzest Polski i pierwsi królowie” (966–1025)
 
 1. **Decyzja księcia** (Mieszko I i Dobrawa) — przyczyny i data chrztu Polski (**966 r.**) + quiz.

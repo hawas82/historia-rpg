@@ -622,6 +622,25 @@
         text: 'Do dziś przetrwało ponad **dwa tysiące** murowanych dworków w Polsce oraz na Litwie, Białorusi, Ukrainie, Łotwie i w Rosji. Wiele odnowiono na **muzea** — m.in. zrekonstruowany dworek **Adama Mickiewicza w Nowogródku**.',
         shortRecap: 'Dziś zachowało się ponad **2000 murowanych dworków**, w części z nich działają muzea (np. w **Nowogródku**).'
       }
-    ]
+    ],
+
+    arcade: {
+      theme: 'wisla',
+      subtitle: 'Spichlerz nad Wisłą i spław zboża do Gdańska',
+      cards: [
+        { id: 'c1', cue: '1466 r.', answer: 'Odzyskanie Pomorza Gdańskiego i dostępu do Bałtyku', category: 'date' },
+        { id: 'c2', cue: '1496 r.', answer: 'Statuty piotrkowskie ograniczające prawa chłopów i mieszczan', category: 'date' },
+        { id: 'c3', cue: '1497 r.', answer: 'Nieudana wyprawa króla Jana Olbrachta na Mołdawię', category: 'date' },
+        { id: 'c4', cue: 'Folwark', answer: 'Duże gospodarstwo szlacheckie (60–80 ha) produkujące zboże', category: 'term' },
+        { id: 'c5', cue: 'Pańszczyzna', answer: 'Darmowa, przymusowa praca chłopów na polu pana', category: 'term' },
+        { id: 'c6', cue: 'Szkuta', answer: 'Duży statek rzeczny do spławu zboża Wisłą do Gdańska', category: 'term' },
+        { id: 'c7', cue: '„Spichlerz Europy”', answer: 'Określenie Polski jako głównego dostawcy zboża w Europie', category: 'term' },
+        { id: 'c8', cue: 'Żuraw gdański', answer: 'Słynny dźwig portowy nad Motławą w Gdańsku', category: 'term' },
+        { id: 'c9', cue: 'Lamus', answer: 'Budynek przy dworze do przechowywania zapasów i rzeczy', category: 'term' },
+        { id: 'c10', cue: 'Eksport z Gdańska', answer: 'Wywóz zboża, drewna, skór, mięsa i miodów', category: 'term' },
+        { id: 'c11', cue: 'Import do Polski', answer: 'Sprowadzanie jedwabi, win, przypraw i wyrobów luksusowych', category: 'term' },
+        { id: 'c12', cue: 'Nowogródek', answer: 'Przykład zachowanego dworku-muzeum (rodzinny dom Mickiewicza)', category: 'term' }
+      ]
+    }
   });
 })();

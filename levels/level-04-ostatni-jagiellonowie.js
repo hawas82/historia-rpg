@@ -622,6 +622,25 @@
         text: 'Ostatnimi Jagiellonami na polskim tronie byli **Zygmunt I Stary** i **Zygmunt II August**. Zlikwidowano państwo krzyżackie w Prusach (**1525 r.**), a akt powstania Prus Książęcych trwale zobowiązywał Albrechta i jego następców do wspierania króla Polski w razie wojny.',
         shortRecap: 'Ostatni Jagiellonowie umocnili pozycję Polski nad Bałtykiem i przekształcili Prusy Zakonne w polskie lenno.'
       }
-    ]
+    ],
+
+    arcade: {
+      theme: 'krakow',
+      subtitle: 'Krakowski Rynek, hołd pruski i walka o Inflanty',
+      cards: [
+        { id: 'c1', cue: '1506–1548', answer: 'Lata panowania króla Zygmunta I Starego', category: 'date' },
+        { id: 'c2', cue: '1514 r.', answer: 'Zwycięska bitwa pod Orszą i utrata Smoleńska', category: 'date' },
+        { id: 'c3', cue: '1519–1521', answer: 'Ostatnia wojna Polski z zakonem krzyżackim', category: 'date' },
+        { id: 'c4', cue: '1522 r.', answer: 'Rozejm kończący wojnę z Moskwą (Smoleńsk dla Moskwy)', category: 'date' },
+        { id: 'c5', cue: '1525 r.', answer: 'Hołd pruski Albrechta Hohenzollerna w Krakowie', category: 'date' },
+        { id: 'c6', cue: '1548 r.', answer: 'Początek rządów ostatniego Jagiellona — Zygmunta II Augusta', category: 'date' },
+        { id: 'c7', cue: '1563–1570', answer: 'Wojna o Inflanty z udziałem Rosji, Szwecji i Danii', category: 'date' },
+        { id: 'c8', cue: 'Albrecht Hohenzollern', answer: 'Ostatni wielki mistrz, pierwszy świecki książę Prus', category: 'person' },
+        { id: 'c9', cue: 'Iwan IV Groźny', answer: 'Car Rosji walczący z Polską i Litwą o dostęp do Inflant', category: 'person' },
+        { id: 'c10', cue: 'Ruch egzekucyjny', answer: 'Dążenie szlachty do zwrotu bezprawnie zajętych królewszczyzn', category: 'term' },
+        { id: 'c11', cue: 'Prusy Książęce', answer: 'Świeckie państwo luterańskie będące lennem Polski', category: 'term' },
+        { id: 'c12', cue: 'Przyłączenie Mazowsza', answer: 'Włączenie ziem wokół Warszawy do Korony za Zygmunta Starego', category: 'term' }
+      ]
+    }
   });
 })();

@@ -129,6 +129,157 @@
       </div>
     </section>
 
+    <!-- EKRAN GRY ZRĘCZNOŚCIOWEJ: SPADAJĄCE KRONIKI -->
+    <section id="screen-arcade" class="screen hidden" aria-label="Spadające Kroniki — gra zręcznościowa">
+      <header id="arcade-hud" class="wood-panel">
+        <div class="hud-left">
+          <button type="button" id="btn-arcade-menu" class="btn btn-wood btn-sm" title="Wróć do wyboru lekcji">← Menu</button>
+          <div class="hud-title-wrap">
+            <span id="arcade-hud-title" class="hud-level-title">Spadające Kroniki</span>
+            <span id="arcade-hud-mode-badge" class="hud-progress">Wybierz tryb</span>
+          </div>
+        </div>
+
+        <div class="arcade-stats-bar">
+          <div id="arcade-lives" class="arcade-stat-pill arcade-lives" aria-label="Pozostałe życia">♥♥♥</div>
+          <div id="arcade-score" class="arcade-stat-pill arcade-score">0 pkt</div>
+          <div id="arcade-combo" class="arcade-stat-pill arcade-combo">Seria: 0</div>
+          <div id="arcade-slow-badge" class="arcade-stat-pill arcade-slow hidden">⏳ Spowolnienie</div>
+        </div>
+
+        <div class="hud-actions">
+          <button type="button" id="btn-arcade-pause" class="btn btn-wood btn-sm" title="Pauza (P)">⏸ <span class="btn-text">Pauza</span></button>
+          <button type="button" id="btn-arcade-music" class="btn btn-wood btn-sm" title="Włącz lub wycisz muzykę w tle (N)" aria-pressed="false">🎵</button>
+          <button type="button" id="btn-arcade-mute" class="btn btn-wood btn-sm" title="Wycisz lub włącz wszystkie dźwięki" aria-pressed="false">🔊</button>
+        </div>
+      </header>
+
+      <div id="arcade-stage">
+        <canvas id="arcade-canvas" width="900" height="600"></canvas>
+
+        <div id="arcade-playfield" class="arcade-playfield hidden">
+          <div class="arcade-lanes-hitarea">
+            <button type="button" id="arcade-lane-left" class="arcade-lane-zone" aria-label="Przesuń klocek w lewo"></button>
+            <button type="button" id="arcade-lane-right" class="arcade-lane-zone" aria-label="Przesuń klocek w prawo"></button>
+          </div>
+
+          <div id="arcade-block" class="arcade-block" role="status" aria-live="polite">
+            <div class="arcade-block-badge" id="arcade-block-badge">📜 POJĘCIE</div>
+            <div class="arcade-block-text" id="arcade-block-text"></div>
+            <div class="arcade-block-arrows" id="arcade-block-arrows" aria-hidden="true">
+              <span>◀</span>
+              <span>▶</span>
+            </div>
+          </div>
+
+          <div id="arcade-correction" class="arcade-correction hidden" role="alert">
+            <div class="arcade-correction-tag">Zapamiętaj na przyszłość!</div>
+            <div id="arcade-correction-pair" class="arcade-correction-pair"></div>
+            <button type="button" id="btn-arcade-correction-next" class="btn btn-gold btn-sm">Dalej ▶</button>
+          </div>
+
+          <div class="arcade-gates">
+            <button type="button" id="arcade-gate-left" class="arcade-gate" data-side="left">
+              <span class="arcade-gate-key">◀ A</span>
+              <span class="arcade-gate-text" id="arcade-gate-left-text"></span>
+            </button>
+            <div class="arcade-hero-slot" aria-hidden="true"></div>
+            <button type="button" id="arcade-gate-right" class="arcade-gate" data-side="right">
+              <span class="arcade-gate-key">D ▶</span>
+              <span class="arcade-gate-text" id="arcade-gate-right-text"></span>
+            </button>
+          </div>
+
+          <div class="arcade-controls-bar">
+            <button type="button" id="btn-arcade-left" class="btn btn-wood btn-sm">◀ Lewo</button>
+            <button type="button" id="btn-arcade-drop" class="btn btn-gold btn-sm">▼ Upuść szybciej</button>
+            <button type="button" id="btn-arcade-right" class="btn btn-wood btn-sm">Prawo ▶</button>
+          </div>
+        </div>
+
+        <!-- EKRAN WYBORU TRYBU (INTRO) -->
+        <div id="arcade-intro" class="arcade-overlay-card parchment-panel" role="dialog" aria-modal="true" aria-labelledby="arcade-intro-title">
+          <span class="level-era" id="arcade-intro-era">Gra zręcznościowa</span>
+          <h2 id="arcade-intro-title">Spadające Kroniki</h2>
+          <p id="arcade-intro-level" class="arcade-intro-level"></p>
+          <p id="arcade-intro-subtitle" class="modal-subtitle"></p>
+
+          <div class="arcade-mastery-box">
+            <div class="arcade-mastery-head">
+              <span id="arcade-intro-mastery-text">Opanowane hasła: 0 / 12</span>
+              <span id="arcade-intro-record-text" class="arcade-record-pill"></span>
+            </div>
+            <div class="arcade-mastery-track">
+              <div id="arcade-intro-mastery-bar" class="arcade-mastery-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="arcade-mode-grid">
+            <button type="button" id="btn-mode-challenge" class="arcade-mode-btn is-challenge">
+              <span class="arcade-mode-icon">⚔️</span>
+              <span class="arcade-mode-name">Wyzwanie</span>
+              <span class="arcade-mode-desc">3 serca · rosnące tempo · combo · klocki specjalne · medale</span>
+            </button>
+            <button type="button" id="btn-mode-practice" class="arcade-mode-btn is-practice">
+              <span class="arcade-mode-icon">📖</span>
+              <span class="arcade-mode-name">Spokojna powtórka</span>
+              <span class="arcade-mode-desc">Bez utraty żyć · stałe łagodne tempo · 15 klocków do utrwalenia</span>
+            </button>
+          </div>
+
+          <p class="arcade-controls-hint">
+            Sterowanie: <kbd>◀</kbd> <kbd>▶</kbd> lub <kbd>A</kbd>/<kbd>D</kbd> (albo kliknij/dotknij stronę), <kbd>↓</kbd> / <kbd>Spacja</kbd> przyspiesza opadanie. Błędne hasła wracają częściej!
+          </p>
+
+          <div class="arcade-overlay-actions">
+            <button type="button" id="btn-arcade-reset-mastery" class="btn btn-subtle btn-sm hidden">↺ Resetuj postęp haseł</button>
+            <button type="button" id="btn-arcade-intro-back" class="btn btn-wood">← Wróć do wyboru lekcji</button>
+          </div>
+        </div>
+
+        <!-- EKRAN PAUZY -->
+        <div id="arcade-pause" class="arcade-overlay-card arcade-pause-card parchment-panel hidden" role="dialog" aria-modal="true" aria-labelledby="arcade-pause-title">
+          <h2 id="arcade-pause-title">Pauza</h2>
+          <p class="modal-subtitle">Chwila oddechu przed kolejnym klockiem historii.</p>
+          <div class="arcade-pause-actions">
+            <button type="button" id="btn-arcade-resume" class="btn btn-gold">▶ Wznów grę</button>
+            <button type="button" id="btn-arcade-finish-now" class="btn btn-wood">📊 Zakończ i zobacz wyniki</button>
+            <button type="button" id="btn-arcade-pause-menu" class="btn btn-subtle">← Wróć do menu</button>
+          </div>
+        </div>
+
+        <!-- EKRAN PODSUMOWANIA RUNDY -->
+        <div id="arcade-summary" class="arcade-overlay-card arcade-summary-card parchment-panel hidden" role="dialog" aria-modal="true" aria-labelledby="arcade-summary-title">
+          <div id="arcade-summary-seal" class="victory-seal" aria-hidden="true">🏆</div>
+          <h2 id="arcade-summary-title">Runda zakończona!</h2>
+          <p id="arcade-summary-subtitle" class="victory-level-name"></p>
+
+          <div id="arcade-summary-stats" class="arcade-summary-stats"></div>
+
+          <div class="arcade-mastery-box">
+            <div class="arcade-mastery-head">
+              <span id="arcade-summary-mastery-text">Opanowane hasła: 0 / 12</span>
+              <span id="arcade-summary-record-badge" class="arcade-new-record hidden">NOWY REKORD!</span>
+            </div>
+            <div class="arcade-mastery-track">
+              <div id="arcade-summary-mastery-bar" class="arcade-mastery-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div id="arcade-summary-review-wrap" class="arcade-review-wrap">
+            <h3 id="arcade-summary-review-title">Warto jeszcze powtórzyć</h3>
+            <ul id="arcade-summary-review-list" class="arcade-review-list"></ul>
+          </div>
+
+          <div class="arcade-overlay-actions">
+            <button type="button" id="btn-arcade-replay" class="btn btn-crimson">🔁 Zagraj jeszcze raz</button>
+            <button type="button" id="btn-arcade-change-mode" class="btn btn-wood">Zmień tryb</button>
+            <button type="button" id="btn-arcade-summary-menu" class="btn btn-gold">← Wróć do lekcji</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- OKNO DIALOGU -->
     <div id="dialogue-overlay" class="overlay overlay-dialogue hidden" role="dialog" aria-modal="true" aria-labelledby="dialogue-speaker">
       <div class="dialogue-box wood-panel">
@@ -213,6 +364,7 @@
         </div>
         <div class="victory-actions">
           <button type="button" id="btn-replay-level" class="btn btn-wood">Zagraj ponownie</button>
+          <button type="button" id="btn-victory-arcade" class="btn btn-crimson">🎮 Utrwal w grze zręcznościowej</button>
           <button type="button" id="btn-victory-menu" class="btn btn-gold">Wróć do mapy lekcji</button>
         </div>
       </div>
@@ -302,6 +454,7 @@
   <script src="js/sprites.js"></script>
   <script src="js/quests.js"></script>
   <script src="js/minigames.js"></script>
+  <script src="js/arcade.js"></script>
   <script src="js/skin-editor.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/interactions.js"></script>

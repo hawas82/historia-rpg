@@ -192,12 +192,12 @@
         this.toggleVoicePreference();
       };
 
-      ['btn-mute', 'btn-menu-mute'].forEach((id) => {
+      ['btn-mute', 'btn-menu-mute', 'btn-arcade-mute'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', onToggleMute);
       });
 
-      ['btn-music', 'btn-menu-music'].forEach((id) => {
+      ['btn-music', 'btn-menu-music', 'btn-arcade-music'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', onToggleMusic);
       });
@@ -224,6 +224,16 @@
           this._callbacks.onStartLevel(this._currentLevel.id, true);
         }
       });
+
+      const victoryArcadeBtn = document.getElementById('btn-victory-arcade');
+      if (victoryArcadeBtn) {
+        victoryArcadeBtn.addEventListener('click', () => {
+          this.closeVictory();
+          if (this._currentLevel && this._callbacks.onStartArcade) {
+            this._callbacks.onStartArcade(this._currentLevel.id);
+          }
+        });
+      }
 
       document.getElementById('btn-victory-menu').addEventListener('click', () => {
         this.closeVictory();
@@ -264,7 +274,7 @@
       const voiceSupported = speech ? speech.isSupported() : false;
       const voiceOn = Boolean(voiceSupported && !muted && speech.isEnabled());
 
-      ['btn-mute', 'btn-menu-mute'].forEach((id) => {
+      ['btn-mute', 'btn-menu-mute', 'btn-arcade-mute'].forEach((id) => {
         const btn = document.getElementById(id);
         if (!btn) return;
         btn.textContent = muted ? '🔇' : '🔊';
@@ -273,7 +283,7 @@
         btn.title = muted ? 'Włącz wszystkie dźwięki' : 'Wycisz wszystkie dźwięki';
       });
 
-      ['btn-music', 'btn-menu-music'].forEach((id) => {
+      ['btn-music', 'btn-menu-music', 'btn-arcade-music'].forEach((id) => {
         const btn = document.getElementById(id);
         if (!btn) return;
         btn.textContent = '🎵';
@@ -320,6 +330,8 @@
     showScreen: function (screenName) {
       document.getElementById('screen-menu').classList.toggle('hidden', screenName !== 'menu');
       document.getElementById('screen-game').classList.toggle('hidden', screenName !== 'game');
+      const arcadeEl = document.getElementById('screen-arcade');
+      if (arcadeEl) arcadeEl.classList.toggle('hidden', screenName !== 'arcade');
       if (screenName === 'menu') {
         HistGame.Audio.playMenuMusic();
         this.syncAudioButtons();
@@ -345,6 +357,28 @@
         const hasSaved = Boolean(progress.inProgress);
         const unlockedEntries = (progress.unlockedChronicleIds || []).length;
         const totalEntries = (lvl.chronicle || []).length;
+
+        const arcadeSummary =
+          HistGame.Arcade && typeof HistGame.Arcade.getMasterySummary === 'function'
+            ? HistGame.Arcade.getMasterySummary(lvl)
+            : { masteredCount: 0, totalCount: 0, bestScore: 0, bestMedal: '' };
+        const medalEmoji =
+          arcadeSummary.bestMedal === 'gold'
+            ? '🥇'
+            : arcadeSummary.bestMedal === 'silver'
+            ? '🥈'
+            : arcadeSummary.bestMedal === 'bronze'
+            ? '🥉'
+            : '🏆';
+        const arcadeMetaHtml =
+          '<span>🎮 Opanowane: ' +
+          arcadeSummary.masteredCount +
+          ' / ' +
+          arcadeSummary.totalCount +
+          '</span>' +
+          (arcadeSummary.bestScore > 0
+            ? '<span>' + medalEmoji + ' Rekord: ' + arcadeSummary.bestScore + ' pkt</span>'
+            : '');
 
         const card = document.createElement('article');
         card.className = 'level-card';
@@ -377,6 +411,7 @@
           totalEntries +
           '</span>' +
           (progress.completed ? '<span>✅ Ukończono</span>' : '<span>✨ Gotowy do odkrycia</span>') +
+          arcadeMetaHtml +
           '</div>' +
           '<div class="level-actions"></div>';
 
@@ -414,6 +449,16 @@
           });
           actions.appendChild(playBtn);
         }
+
+        const arcadeBtn = document.createElement('button');
+        arcadeBtn.type = 'button';
+        arcadeBtn.className = 'btn btn-crimson';
+        arcadeBtn.id = 'btn-arcade-' + lvl.id;
+        arcadeBtn.textContent = '🎮 Gra zręcznościowa';
+        arcadeBtn.addEventListener('click', () => {
+          if (this._callbacks.onStartArcade) this._callbacks.onStartArcade(lvl.id);
+        });
+        actions.appendChild(arcadeBtn);
 
         list.appendChild(card);
       });

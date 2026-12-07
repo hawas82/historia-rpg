@@ -619,6 +619,25 @@
         text: 'Po śmierci Chrobrego jeszcze w **1025 r.** koronował się jego syn **Mieszko II**, a później także **Bolesław Śmiały**. Korona symbolizowała suwerenność Polski — brak podległości innym władcom.',
         shortRecap: 'Po Chrobrym koronę nosili m.in. **Mieszko II** i **Bolesław Śmiały** — symbol niezależności Polski.'
       }
-    ]
+    ],
+
+    arcade: {
+      theme: 'gniezno',
+      subtitle: 'Mury grodu Gniezno i pierwsze daty Piastów',
+      cards: [
+        { id: 'c1', cue: '965 r.', answer: 'Przybycie czeskiej księżniczki Dobrawy do Polski', category: 'date' },
+        { id: 'c2', cue: '966 r.', answer: 'Chrzest Polski za panowania Mieszka I', category: 'date' },
+        { id: 'c3', cue: '968 r.', answer: 'Powstanie pierwszego biskupstwa w Poznaniu', category: 'date' },
+        { id: 'c4', cue: '997 r.', answer: 'Męczeńska misja św. Wojciecha do Prusów', category: 'date' },
+        { id: 'c5', cue: '1000 r.', answer: 'Zjazd gnieźnieński i arcybiskupstwo w Gnieźnie', category: 'date' },
+        { id: 'c6', cue: '1025 r.', answer: 'Koronacja Bolesława Chrobrego na pierwszego króla', category: 'date' },
+        { id: 'c7', cue: 'Mieszko I', answer: 'Pierwszy historyczny władca Polski z rodu Piastów', category: 'person' },
+        { id: 'c8', cue: 'Księżna Dobrawa', answer: 'Żona Mieszka I, która wsparła przyjęcie chrztu', category: 'person' },
+        { id: 'c9', cue: 'Biskup Jordan', answer: 'Pierwszy biskup misyjny na ziemiach polskich', category: 'person' },
+        { id: 'c10', cue: 'Św. Wojciech', answer: 'Biskup i męczennik pochowany w Gnieźnie', category: 'person' },
+        { id: 'c11', cue: 'Cesarz Otton III', answer: 'Władca, który pielgrzymował do Gniezna w 1000 r.', category: 'person' },
+        { id: 'c12', cue: 'Skutki chrztu', answer: 'Pismo łacińskie, szkoły, murowane kościoły i prestiż', category: 'term' }
+      ]
+    }
   });
 })();

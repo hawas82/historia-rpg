@@ -166,7 +166,16 @@
         text: 'Kolejny ważny fakt historyczny z lekcji.',
         shortRecap: 'Podsumowanie faktu.'
       }
-    ]
+    ],
+
+    // Opcjonalna gra zręcznościowa („Spadające Kroniki”) — w razie braku zostanie zbudowana z Kroniki:
+    arcade: {
+      theme: 'gniezno', // 'gniezno' | 'sejm' | 'wisla' | 'krakow' | 'wawel' | 'lublin' | 'swiatynie' | 'wola'
+      subtitle: 'Krótki opis klimatu epoki do gry zręcznościowej',
+      cards: [
+        { id: 'c1', cue: 'Data lub pojęcie', answer: 'Pasujące wydarzenie lub opis', category: 'date' } // 'date' | 'person' | 'term'
+      ]
+    }
   });
 
   */

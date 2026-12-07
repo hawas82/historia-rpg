@@ -27,6 +27,52 @@
     }
   }
 
+  function defaultArcadeProgress() {
+    return {
+      bestScore: 0,
+      bestMedal: '',
+      bestStreak: 0,
+      sessionsPlayed: 0,
+      seenCounter: 0,
+      cards: {}
+    };
+  }
+
+  function normalizeArcadeProgress(raw) {
+    const base = defaultArcadeProgress();
+    if (!raw || typeof raw !== 'object') return base;
+    base.bestScore = Math.max(0, Number(raw.bestScore) || 0);
+    base.bestMedal =
+      raw.bestMedal === 'gold' || raw.bestMedal === 'silver' || raw.bestMedal === 'bronze'
+        ? raw.bestMedal
+        : '';
+    base.bestStreak = Math.max(0, Number(raw.bestStreak) || 0);
+    base.sessionsPlayed = Math.max(0, Number(raw.sessionsPlayed) || 0);
+    base.seenCounter = Math.max(0, Number(raw.seenCounter) || 0);
+    if (raw.cards && typeof raw.cards === 'object') {
+      Object.keys(raw.cards).forEach((cardId) => {
+        const c = raw.cards[cardId];
+        if (c && typeof c === 'object') {
+          base.cards[cardId] = {
+            level: Math.max(0, Math.min(4, Number(c.level) || 0)),
+            correct: Math.max(0, Number(c.correct) || 0),
+            wrong: Math.max(0, Number(c.wrong) || 0),
+            streak: Math.max(0, Number(c.streak) || 0),
+            lastSeen: Math.max(0, Number(c.lastSeen) || 0)
+          };
+        }
+      });
+    }
+    return base;
+  }
+
+  const MEDAL_RANK = {
+    '': 0,
+    bronze: 1,
+    silver: 2,
+    gold: 3
+  };
+
   const Storage = {
     _state: null,
 
@@ -160,10 +206,67 @@
           bestScore: 0,
           maxScore: 0,
           unlockedChronicleIds: [],
-          inProgress: null
+          inProgress: null,
+          arcade: defaultArcadeProgress()
         };
+      } else {
+        state.levels[levelId].arcade = normalizeArcadeProgress(state.levels[levelId].arcade);
       }
       return state.levels[levelId];
+    },
+
+    getArcadeProgress: function (levelId) {
+      const entry = this.getLevelProgress(levelId);
+      entry.arcade = normalizeArcadeProgress(entry.arcade);
+      return entry.arcade;
+    },
+
+    saveArcadeCardResult: function (levelId, cardId, isCorrect) {
+      const arcade = this.getArcadeProgress(levelId);
+      arcade.seenCounter = (arcade.seenCounter || 0) + 1;
+      const existing = arcade.cards[cardId] || {
+        level: 0,
+        correct: 0,
+        wrong: 0,
+        streak: 0,
+        lastSeen: 0
+      };
+      if (isCorrect) {
+        existing.correct += 1;
+        existing.streak += 1;
+        existing.level = Math.min(4, existing.level + 1);
+      } else {
+        existing.wrong += 1;
+        existing.streak = 0;
+        existing.level = 0;
+      }
+      existing.lastSeen = arcade.seenCounter;
+      arcade.cards[cardId] = existing;
+      this.save();
+      return cloneState(existing);
+    },
+
+    saveArcadeSession: function (levelId, summary) {
+      const arcade = this.getArcadeProgress(levelId);
+      const info = summary || {};
+      arcade.sessionsPlayed = (arcade.sessionsPlayed || 0) + 1;
+      if (info.mode === 'challenge' || info.isChallenge) {
+        arcade.bestScore = Math.max(arcade.bestScore || 0, Math.max(0, Number(info.score) || 0));
+        arcade.bestStreak = Math.max(arcade.bestStreak || 0, Math.max(0, Number(info.bestStreak) || 0));
+        const nextMedal =
+          info.medal === 'gold' || info.medal === 'silver' || info.medal === 'bronze' ? info.medal : '';
+        if ((MEDAL_RANK[nextMedal] || 0) > (MEDAL_RANK[arcade.bestMedal] || 0)) {
+          arcade.bestMedal = nextMedal;
+        }
+      }
+      this.save();
+      return arcade;
+    },
+
+    resetArcadeProgress: function (levelId) {
+      const entry = this.getLevelProgress(levelId);
+      entry.arcade = defaultArcadeProgress();
+      this.save();
     },
 
     saveInProgress: function (levelId, snapshot) {

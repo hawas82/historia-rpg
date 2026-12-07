@@ -624,6 +624,25 @@
         text: 'Po zniszczeniach z przeszłości zamek wawelski odbudowano na początku XX wieku. Dziś miliony turystów zwiedzają **komnaty i apartamenty królewskie, skarbiec, zbrojownię, Smoczą Jamę, krypty** oraz wieżę z **dzwonem Zygmunt**. Portret **Zygmunta I Starego** widnieje na banknocie **200 zł**.',
         shortRecap: 'Wawel mieści dziś muzea, krypty i dzwon Zygmunt, a **Zygmunta I Starego** upamiętnia banknot **200 zł**.'
       }
-    ]
+    ],
+
+    arcade: {
+      theme: 'wawel',
+      subtitle: 'Renesansowy Wawel, dzwon Zygmunt i gwiazdy Kopernika',
+      cards: [
+        { id: 'c1', cue: '1518 r.', answer: 'Przybycie królowej Bony Sforzy na Wawel', category: 'date' },
+        { id: 'c2', cue: '13 VII 1521 r.', answer: 'Pierwsze bicie słynnego dzwonu Zygmunt na Wawelu', category: 'date' },
+        { id: 'c3', cue: '1543 r.', answer: 'Wydanie dzieła Kopernika „O obrotach sfer niebieskich”', category: 'date' },
+        { id: 'c4', cue: '1599 r.', answer: 'Wydanie pełnej Biblii po polsku przez ks. Jakuba Wujka', category: 'date' },
+        { id: 'c5', cue: 'Bartłomiej Berrecci', answer: 'Włoski architekt, twórca kaplicy Zygmuntowskiej', category: 'person' },
+        { id: 'c6', cue: 'Hans Behem', answer: 'Ludwisarz, który odlał 12,5-tonowy dzwon Zygmunt', category: 'person' },
+        { id: 'c7', cue: 'Królowa Bona Sforza', answer: 'Propagowała renesans, sztukę włoską i włoszczyznę', category: 'person' },
+        { id: 'c8', cue: 'Mikołaj Rej', answer: 'Pierwszy pisarz tworzący wyłącznie w języku polskim', category: 'person' },
+        { id: 'c9', cue: 'Jan Kochanowski', answer: 'Wybitny poeta renesansu, autor fraszek i pieśni', category: 'person' },
+        { id: 'c10', cue: 'A. Frycz Modrzewski', answer: 'Autor dzieła „O poprawie Rzeczypospolitej”', category: 'person' },
+        { id: 'c11', cue: 'Mikołaj Kopernik', answer: 'Astronom z Fromborka, twórca teorii heliocentrycznej', category: 'person' },
+        { id: 'c12', cue: 'Układ heliocentryczny', answer: 'Teoria, że Ziemia i planety krążą wokół Słońca', category: 'term' }
+      ]
+    }
   });
 })();

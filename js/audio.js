@@ -973,6 +973,22 @@
       } else {
         playTone(290, 0.12, 'triangle', 0.04, 0.02);
       }
+    },
+
+    arcadeMove: function () {
+      playTone(330, 0.035, 'triangle', 0.04, 0);
+    },
+
+    arcadeCombo: function (streak) {
+      const base = Math.min(820, 480 + Math.max(0, (streak || 1) - 1) * 28);
+      playTone(base, 0.08, 'triangle', 0.075, 0);
+      playTone(base * 1.25, 0.12, 'triangle', 0.08, 0.065);
+    },
+
+    arcadePowerup: function () {
+      playTone(587.33, 0.07, 'triangle', 0.07, 0);
+      playTone(783.99, 0.08, 'triangle', 0.075, 0.06);
+      playTone(1046.5, 0.14, 'triangle', 0.08, 0.12);
     }
   };
 

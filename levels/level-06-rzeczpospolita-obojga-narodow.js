@@ -635,6 +635,25 @@
         text: 'Na placu Litewskim w **Lublinie** stoi obelisk z **1826 roku** wzniesiony z inicjatywy **Stanisława Staszica** (w miejscu wcześniejszego pomnika z czasów Zygmunta Augusta). W **1869 r.** we **Lwowie** usypano zaś **kopiec Unii Lubelskiej** na wzgórzu zwanym też Wysokim Zamkiem.',
         shortRecap: 'Unię upamiętnia pomnik **Stanisława Staszica** w **Lublinie (1826 r.)** oraz kopiec we **Lwowie (1869 r.)**.'
       }
-    ]
+    ],
+
+    arcade: {
+      theme: 'lublin',
+      subtitle: 'Zamek w Lublinie, pieczęcie i herb Orła z Pogonią',
+      cards: [
+        { id: 'c1', cue: '1385 r.', answer: 'Unia personalna Polski i Litwy w Krewie', category: 'date' },
+        { id: 'c2', cue: '1501 r.', answer: 'Projekt ściślejszej unii w Mielniku (niewprowadzony)', category: 'date' },
+        { id: 'c3', cue: '1 VII 1569 r.', answer: 'Zawarcie unii lubelskiej (unii realnej)', category: 'date' },
+        { id: 'c4', cue: '1826 r.', answer: 'Odsłonięcie pomnika unii w Lublinie z inicjatywy Staszica', category: 'date' },
+        { id: 'c5', cue: '1869 r.', answer: 'Obraz Matejki „Unia lubelska” i Kopiec Unii we Lwowie', category: 'date' },
+        { id: 'c6', cue: 'Unia realna', answer: 'Trwały związek państw ze wspólnym sejmem i polityką', category: 'term' },
+        { id: 'c7', cue: 'Wspólne w unii 1569', answer: 'Król, sejm, polityka zagraniczna i moneta', category: 'term' },
+        { id: 'c8', cue: 'Odrębne w unii 1569', answer: 'Wojsko, skarb, sądy, urzędy i język urzędowy', category: 'term' },
+        { id: 'c9', cue: 'Orzeł i Pogoń', answer: 'Połączony herb Korony Polskiej i Wielkiego Księstwa Litewskiego', category: 'term' },
+        { id: 'c10', cue: '78 pieczęci', answer: 'Liczba pieczęci na oryginalnym akcie unii lubelskiej', category: 'term' },
+        { id: 'c11', cue: 'Prymas Jakub Uchański', answer: 'Duchowny wspierający zawarcie unii w Lublinie', category: 'person' },
+        { id: 'c12', cue: 'M. „Rudy” Radziwiłł', answer: 'Litewski magnat sprzeciwiający się unii lubelskiej', category: 'person' }
+      ]
+    }
   });
 })();
