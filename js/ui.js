@@ -466,7 +466,7 @@
         arcadeBtn.type = 'button';
         arcadeBtn.className = 'btn btn-crimson';
         arcadeBtn.id = 'btn-arcade-' + lvl.id;
-        arcadeBtn.textContent = '🎮 Gra zręcznościowa';
+        arcadeBtn.textContent = '🎮 Gry zręcznościowe';
         arcadeBtn.addEventListener('click', () => {
           if (this._callbacks.onStartArcade) this._callbacks.onStartArcade(lvl.id);
         });

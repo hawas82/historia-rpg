@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261207c">
+  <link rel="stylesheet" href="css/style.css?v=20261207d">
 </head>
 <body>
   <div id="app">
@@ -174,12 +174,6 @@
             </div>
           </div>
 
-          <div id="arcade-correction" class="arcade-correction hidden" role="alert">
-            <div class="arcade-correction-tag">Zapamiętaj na przyszłość!</div>
-            <div id="arcade-correction-pair" class="arcade-correction-pair"></div>
-            <button type="button" id="btn-arcade-correction-next" class="btn btn-gold btn-sm">Dalej ▶</button>
-          </div>
-
           <div class="arcade-gates">
             <button type="button" id="arcade-gate-left" class="arcade-gate" data-side="left">
               <span class="arcade-gate-key">◀ A</span>
@@ -199,6 +193,14 @@
           </div>
         </div>
 
+        <div id="arcade-custom-stage" class="arcade-custom-stage hidden"></div>
+
+        <div id="arcade-correction" class="arcade-correction hidden" role="alert">
+          <div id="arcade-correction-tag" class="arcade-correction-tag">Zapamiętaj na przyszłość!</div>
+          <div id="arcade-correction-pair" class="arcade-correction-pair"></div>
+          <button type="button" id="btn-arcade-correction-next" class="btn btn-gold btn-sm">Dalej ▶</button>
+        </div>
+
         <!-- EKRAN WYBORU TRYBU (INTRO) -->
         <div id="arcade-intro" class="arcade-overlay-card parchment-panel" role="dialog" aria-modal="true" aria-labelledby="arcade-intro-title">
           <span class="level-era" id="arcade-intro-era">Gra zręcznościowa</span>
@@ -216,6 +218,11 @@
             </div>
           </div>
 
+          <div class="arcade-picker-wrap">
+            <div class="arcade-picker-label">Wybierz grę zręcznościową:</div>
+            <div id="arcade-game-picker" class="arcade-game-grid" role="radiogroup" aria-label="Wybierz grę zręcznościową"></div>
+          </div>
+
           <div class="arcade-mode-grid">
             <button type="button" id="btn-mode-challenge" class="arcade-mode-btn is-challenge">
               <span class="arcade-mode-icon">⚔️</span>
@@ -225,11 +232,11 @@
             <button type="button" id="btn-mode-practice" class="arcade-mode-btn is-practice">
               <span class="arcade-mode-icon">📖</span>
               <span class="arcade-mode-name">Spokojna powtórka</span>
-              <span class="arcade-mode-desc">Bez utraty żyć · stałe łagodne tempo · 15 klocków do utrwalenia</span>
+              <span class="arcade-mode-desc">Bez utraty żyć · spokojne tempo · 15 rund do utrwalenia</span>
             </button>
           </div>
 
-          <p class="arcade-controls-hint">
+          <p id="arcade-controls-hint" class="arcade-controls-hint">
             Sterowanie: <kbd>◀</kbd> <kbd>▶</kbd> lub <kbd>A</kbd>/<kbd>D</kbd> (albo kliknij/dotknij stronę), <kbd>↓</kbd> / <kbd>Spacja</kbd> przyspiesza opadanie. Błędne hasła wracają częściej!
           </p>
 
@@ -449,16 +456,23 @@
 
   <!-- Skrypty ładowane klasycznie dla 100% zgodności z file:// bez serwera -->
   <script src="js/namespace.js"></script>
-  <script src="js/storage.js?v=20261207c"></script>
-  <script src="js/audio.js?v=20261207c"></script>
+  <script src="js/storage.js?v=20261207d"></script>
+  <script src="js/audio.js?v=20261207d"></script>
   <script src="js/music.js"></script>
   <script src="js/speech.js"></script>
   <script src="js/sprites.js"></script>
   <script src="js/quests.js"></script>
   <script src="js/minigames.js"></script>
-  <script src="js/arcade.js?v=20261207c"></script>
+  <script src="js/arcade.js?v=20261207d"></script>
+  <script src="js/arcade-games/archery.js?v=20261207d"></script>
+  <script src="js/arcade-games/catcher.js?v=20261207d"></script>
+  <script src="js/arcade-games/runner.js?v=20261207d"></script>
+  <script src="js/arcade-games/defense.js?v=20261207d"></script>
+  <script src="js/arcade-games/castle.js?v=20261207d"></script>
+  <script src="js/arcade-games/caravan.js?v=20261207d"></script>
+  <script src="js/arcade-games/truefalse.js?v=20261207d"></script>
   <script src="js/skin-editor.js"></script>
-  <script src="js/ui.js?v=20261207c"></script>
+  <script src="js/ui.js?v=20261207d"></script>
   <script src="js/interactions.js"></script>
   <script src="js/engine.js"></script>
   <script src="levels/level-01-chrzest-polski.js"></script>
@@ -469,6 +483,6 @@
   <script src="levels/level-06-rzeczpospolita-obojga-narodow.js"></script>
   <script src="levels/level-07-panstwo-bez-stosow.js"></script>
   <script src="levels/level-08-pierwsza-wolna-elekcja.js"></script>
-  <script src="js/main.js?v=20261207c"></script>
+  <script src="js/main.js?v=20261207d"></script>
 </body>
 </html>

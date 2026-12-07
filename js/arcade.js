@@ -3,6 +3,28 @@
 
   const HistGame = window.HistGame;
 
+  HistGame.ArcadeGames = HistGame.ArcadeGames || {};
+  HistGame.registerArcadeGame = function (def) {
+    if (!def || !def.id) return def;
+    HistGame.ArcadeGames[def.id] = def;
+    return def;
+  };
+
+  const FALLING_GAME_META = {
+    id: 'falling',
+    order: 1,
+    icon: '🧱',
+    name: 'Spadające Kroniki',
+    shortDesc: 'Kieruj spadający klocek do właściwej bramy',
+    controlsHint:
+      'Sterowanie: ◀ ▶ lub A/D (albo kliknij/dotknij stronę), ↓ / Spacja przyspiesza opadanie. Błędne hasła wracają częściej!'
+  };
+
+  function getRegisteredGames() {
+    const extras = Object.values(HistGame.ArcadeGames || {});
+    return [FALLING_GAME_META].concat(extras).sort((a, b) => (a.order || 99) - (b.order || 99));
+  }
+
   const PRACTICE_TOTAL_BLOCKS = 15;
   const MAX_CHALLENGE_LIVES = 3;
 
@@ -288,6 +310,70 @@
     return pool[idx];
   }
 
+  function shuffleLocal(arr, rng) {
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rand() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function parseCardYear(card) {
+    if (!card || card.category !== 'date') return null;
+    const m = String(card.cue || '').match(/\b(\d{3,4})\b/);
+    return m ? Number(m[1]) : null;
+  }
+
+  function getDatedCards(deck) {
+    const usedYears = new Set();
+    const out = [];
+    (deck || []).forEach((c) => {
+      const y = parseCardYear(c);
+      if (y === null || usedYears.has(y)) return;
+      usedYears.add(y);
+      out.push(Object.assign({}, c, { year: y }));
+    });
+    return out;
+  }
+
+  function pickMultipleDistractors(deck, targetCard, isReverse, count, rng) {
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    const needed = Math.max(1, Number(count) || 1);
+    if (!Array.isArray(deck) || !targetCard) return [];
+
+    const correctText = isReverse ? targetCard.cue : targetCard.answer;
+    const valid = deck.filter((c) => {
+      if (!c || c.id === targetCard.id) return false;
+      const text = isReverse ? c.cue : c.answer;
+      return text !== correctText;
+    });
+
+    const sameCat = shuffleLocal(
+      valid.filter((c) => c.category === targetCard.category),
+      rand
+    );
+    const otherCat = shuffleLocal(
+      valid.filter((c) => c.category !== targetCard.category),
+      rand
+    );
+
+    const seenTexts = new Set([correctText]);
+    const picked = [];
+    sameCat.concat(otherCat).forEach((c) => {
+      if (picked.length >= needed) return;
+      const txt = isReverse ? c.cue : c.answer;
+      if (!seenTexts.has(txt)) {
+        seenTexts.add(txt);
+        picked.push(c);
+      }
+    });
+    return picked;
+  }
+
   function computeMedal(score, correctCount, wrongCount) {
     const total = (correctCount || 0) + (wrongCount || 0);
     const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
@@ -298,7 +384,7 @@
   }
 
   /* ==============================================================
-     KONTROLER GRY ZRĘCZNOŚCIOWEJ („SPADAJĄCE KRONIKI”)
+     KONTROLER GIER ZRĘCZNOŚCIOWYCH (HOST + SPADAJĄCE KRONIKI)
      ============================================================== */
   const Arcade = {
     _initialized: false,
@@ -306,6 +392,11 @@
     _isOpen: false,
     _state: 'idle', // 'idle' | 'intro' | 'playing' | 'correction' | 'paused' | 'summary'
     _mode: 'challenge', // 'challenge' | 'practice'
+    _selectedGameId: 'falling',
+    _activePlugin: null,
+    _pluginWaitingAdvance: false,
+    _roundResolved: false,
+    _hostApi: null,
     _level: null,
     _deck: [],
     _theme: 'gniezno',
@@ -345,11 +436,16 @@
       pickNextCard: pickNextCard,
       shouldReverseCard: shouldReverseCard,
       pickDistractor: pickDistractor,
+      pickMultipleDistractors: pickMultipleDistractors,
+      parseCardYear: parseCardYear,
+      getDatedCards: getDatedCards,
+      getRegisteredGames: getRegisteredGames,
       computeMedal: computeMedal,
       getDeck: getDeck
     },
 
     getMasterySummary: getMasterySummary,
+    getRegisteredGames: getRegisteredGames,
 
     isOpen: function () {
       return this._isOpen;
@@ -503,7 +599,16 @@
           return;
         }
 
-        if (this._state !== 'playing' || !this._activeBlock) return;
+        if (this._state !== 'playing') return;
+
+        if (this._activePlugin) {
+          if (!this._pluginWaitingAdvance && typeof this._activePlugin.onKeyDown === 'function') {
+            this._activePlugin.onKeyDown(e, this._hostApi);
+          }
+          return;
+        }
+
+        if (!this._activeBlock) return;
 
         if (code === 'ArrowLeft' || code === 'KeyA') {
           e.preventDefault();
@@ -554,6 +659,7 @@
       this._isOpen = false;
       this._state = 'idle';
       this._activeBlock = null;
+      this._teardownActivePlugin();
       if (this._rafId) {
         cancelAnimationFrame(this._rafId);
         this._rafId = null;
@@ -593,14 +699,36 @@
       toggle('arcade-summary', Boolean(vis.summary));
     },
 
+    _teardownActivePlugin: function () {
+      if (this._activePlugin && typeof this._activePlugin.destroy === 'function') {
+        try {
+          this._activePlugin.destroy(this._hostApi);
+        } catch (_) {
+          // Ignore plugin cleanup errors
+        }
+      }
+      this._activePlugin = null;
+      this._pluginWaitingAdvance = false;
+      this._roundResolved = false;
+      this._hostApi = null;
+      const customEl = document.getElementById('arcade-custom-stage');
+      if (customEl) {
+        customEl.innerHTML = '';
+        customEl.className = 'arcade-custom-stage hidden';
+      }
+    },
+
     _hidePlayfield: function () {
       const pf = document.getElementById('arcade-playfield');
       if (pf) pf.classList.add('hidden');
+      const customEl = document.getElementById('arcade-custom-stage');
+      if (customEl) customEl.classList.add('hidden');
       const corr = document.getElementById('arcade-correction');
       if (corr) corr.classList.add('hidden');
     },
 
     _showIntro: function () {
+      this._teardownActivePlugin();
       this._state = 'intro';
       this._score = 0;
       this._streak = 0;
@@ -616,15 +744,25 @@
       const summary = getMasterySummary(this._level);
       const pct = summary.totalCount > 0 ? Math.round((summary.masteredCount / summary.totalCount) * 100) : 0;
 
+      const games = getRegisteredGames();
+      if (!games.some((g) => g.id === this._selectedGameId)) {
+        this._selectedGameId = 'falling';
+      }
+      const selectedGame = games.find((g) => g.id === this._selectedGameId) || FALLING_GAME_META;
+
       const eraEl = document.getElementById('arcade-intro-era');
+      const titleEl = document.getElementById('arcade-intro-title');
       const lvlEl = document.getElementById('arcade-intro-level');
       const subEl = document.getElementById('arcade-intro-subtitle');
       const mastTextEl = document.getElementById('arcade-intro-mastery-text');
       const mastBarEl = document.getElementById('arcade-intro-mastery-bar');
       const recEl = document.getElementById('arcade-intro-record-text');
+      const pickerEl = document.getElementById('arcade-game-picker');
+      const hintEl = document.getElementById('arcade-controls-hint');
       const resetBtn = document.getElementById('btn-arcade-reset-mastery');
 
       if (eraEl) eraEl.textContent = this._level.era || 'Gra zręcznościowa';
+      if (titleEl) titleEl.textContent = selectedGame.icon + ' ' + selectedGame.name;
       if (lvlEl) lvlEl.textContent = this._level.title;
       if (subEl) {
         subEl.textContent =
@@ -650,13 +788,343 @@
           recEl.classList.add('hidden');
         }
       }
+      if (hintEl) {
+        hintEl.textContent = selectedGame.controlsHint || FALLING_GAME_META.controlsHint;
+      }
+
+      if (pickerEl) {
+        pickerEl.innerHTML = '';
+        games.forEach((g) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isSel = g.id === this._selectedGameId;
+          btn.className = 'arcade-game-card' + (isSel ? ' is-selected' : '');
+          btn.id = 'btn-arcade-game-' + g.id;
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', isSel ? 'true' : 'false');
+          btn.title = g.shortDesc || g.name;
+          btn.innerHTML =
+            '<span class="arcade-game-icon">' +
+            HistGame.escapeHtml(g.icon || '🎮') +
+            '</span>' +
+            '<span class="arcade-game-name">' +
+            HistGame.escapeHtml(g.name) +
+            '</span>';
+          btn.addEventListener('click', () => {
+            this._selectedGameId = g.id;
+            if (HistGame.Audio && typeof HistGame.Audio.arcadeMove === 'function') {
+              HistGame.Audio.arcadeMove();
+            }
+            this._renderIntro();
+            this._updateHud();
+          });
+          pickerEl.appendChild(btn);
+        });
+      }
+
       if (resetBtn) {
         resetBtn.classList.toggle('hidden', summary.seenCount === 0 && summary.bestScore === 0);
       }
     },
 
+    _buildHostApi: function () {
+      const self = this;
+      return {
+        container: document.getElementById('arcade-custom-stage'),
+        level: this._level,
+        deck: this._deck,
+        mode: this._mode,
+        theme: this._theme,
+        practiceTotal: PRACTICE_TOTAL_BLOCKS,
+        get elapsed() {
+          return self._elapsed;
+        },
+        getTurnIndex: function () {
+          return self._turnIndex;
+        },
+        getLives: function () {
+          return self._lives;
+        },
+        getMaxLives: function () {
+          return MAX_CHALLENGE_LIVES;
+        },
+        getScore: function () {
+          return self._score;
+        },
+        getStreak: function () {
+          return self._streak;
+        },
+        escapeHtml: function (s) {
+          return HistGame.escapeHtml(s);
+        },
+        getHeroCanvas: function (dir, frame) {
+          if (!HistGame.Sprites || typeof HistGame.Sprites.getCharacterCanvas !== 'function') {
+            return null;
+          }
+          const gender = HistGame.Storage ? HistGame.Storage.getHeroGender() : 'boy';
+          const spriteId = gender === 'girl' ? 'hero_girl' : 'hero_boy';
+          return HistGame.Sprites.getCharacterCanvas(spriteId, dir || 'down', frame || 0);
+        },
+        getDatedCards: function () {
+          return getDatedCards(self._deck);
+        },
+        nextQuestion: function (opts) {
+          if (self._mode === 'practice' && self._turnIndex >= PRACTICE_TOTAL_BLOCKS) {
+            self._finishSession();
+            return null;
+          }
+          self._turnIndex += 1;
+          self._roundResolved = false;
+          self._pluginWaitingAdvance = false;
+
+          const arcadeProgress = HistGame.Storage.getArcadeProgress(self._level.id);
+          const cardsMap = arcadeProgress.cards || {};
+          const picked = pickNextCard(
+            self._deck,
+            cardsMap,
+            self._retryQueue,
+            self._turnIndex,
+            self._recentIds,
+            Math.random
+          );
+          if (!picked.card) {
+            self._finishSession();
+            return null;
+          }
+
+          const card = picked.card;
+          self._recentIds.push(card.id);
+          if (self._recentIds.length > 4) {
+            self._recentIds.shift();
+          }
+
+          const cardState = cardsMap[card.id] || null;
+          const allowReverse = !(opts && opts.allowReverse === false);
+          const isReverse = allowReverse
+            ? shouldReverseCard(card, cardState, picked.isRetry, self._turnIndex, Math.random)
+            : false;
+
+          const distractorCount = Math.max(1, Number(opts && opts.distractorCount) || 1);
+          const distractorCards = pickMultipleDistractors(
+            self._deck,
+            card,
+            isReverse,
+            distractorCount,
+            Math.random
+          );
+
+          const promptText = isReverse ? card.answer : card.cue;
+          const correctText = isReverse ? card.cue : card.answer;
+          const distractors = distractorCards.map((dc) => ({
+            id: dc.id,
+            text: isReverse ? dc.cue : dc.answer,
+            isCorrect: false,
+            card: dc
+          }));
+
+          const options = shuffleLocal(
+            [{ id: card.id, text: correctText, isCorrect: true, card: card }].concat(distractors),
+            Math.random
+          );
+
+          self._updateHud();
+
+          return {
+            card: card,
+            isRetry: picked.isRetry,
+            isReverse: isReverse,
+            promptText: promptText,
+            correctText: correctText,
+            distractors: distractors,
+            options: options,
+            categoryMeta: CATEGORY_META[card.category] || CATEGORY_META.term
+          };
+        },
+        nextChronologyQuestion: function (count) {
+          const needed = Math.max(2, Number(count) || 3);
+          const dated = getDatedCards(self._deck);
+          if (dated.length < needed) return null;
+
+          if (self._mode === 'practice' && self._turnIndex >= PRACTICE_TOTAL_BLOCKS) {
+            self._finishSession();
+            return null;
+          }
+          self._turnIndex += 1;
+          self._roundResolved = false;
+          self._pluginWaitingAdvance = false;
+
+          const arcadeProgress = HistGame.Storage.getArcadeProgress(self._level.id);
+          const cardsMap = arcadeProgress.cards || {};
+          const recentSet = new Set(self._recentIds.slice(-1));
+
+          // Wybierz pierwszą kartę ważoną (słabsze częściej), resztę dobierz losowo
+          let pool = dated.slice();
+          let first = pool[0];
+          let totalW = 0;
+          const weights = pool.map((c) => {
+            let w = computeCardWeight(cardsMap[c.id]);
+            if (recentSet.has(c.id)) w *= 0.2;
+            totalW += w;
+            return w;
+          });
+          let roll = Math.random() * totalW;
+          for (let i = 0; i < pool.length; i += 1) {
+            roll -= weights[i];
+            if (roll <= 0) {
+              first = pool[i];
+              break;
+            }
+          }
+
+          const rest = shuffleLocal(
+            pool.filter((c) => c.id !== first.id),
+            Math.random
+          ).slice(0, needed - 1);
+          const chosen = [first].concat(rest);
+
+          let earliest = chosen[0];
+          chosen.forEach((c) => {
+            if (c.year < earliest.year) earliest = c;
+          });
+
+          self._recentIds.push(earliest.id);
+          if (self._recentIds.length > 4) self._recentIds.shift();
+
+          const options = shuffleLocal(chosen, Math.random).map((c) => ({
+            id: c.id,
+            text: c.answer,
+            yearLabel: c.cue,
+            year: c.year,
+            isCorrect: c.id === earliest.id,
+            card: c
+          }));
+
+          self._updateHud();
+
+          return {
+            card: earliest,
+            options: options,
+            isChronology: true
+          };
+        },
+        recordHit: function (card, opts) {
+          if (self._roundResolved || self._state !== 'playing' || !card) return 0;
+          self._roundResolved = true;
+
+          self._correctCount += 1;
+          self._streak += 1;
+          if (self._streak > self._bestStreak) {
+            self._bestStreak = self._streak;
+          }
+
+          const mult = 1 + Math.min(4, Math.floor(self._streak / 3));
+          const speedBonus = Math.max(0, Math.min(60, Math.round((opts && opts.speedBonus) || 0)));
+          const extraMult = (opts && Number(opts.multiplier)) || 1;
+          const pts = Math.round((100 + speedBonus) * mult * extraMult);
+
+          self._score += pts;
+          HistGame.Storage.saveArcadeCardResult(self._level.id, card.id, true);
+          if (HistGame.Storage && typeof HistGame.Storage.addArcadePoints === 'function') {
+            HistGame.Storage.addArcadePoints(self._level.id, pts);
+          }
+
+          if (extraMult > 1) {
+            if (HistGame.Audio) HistGame.Audio.arcadePowerup();
+          } else if (HistGame.Audio && typeof HistGame.Audio.arcadeCombo === 'function') {
+            HistGame.Audio.arcadeCombo(self._streak);
+          }
+
+          self._heroJumpTimer = 0.36;
+          const bx = opts && typeof opts.burstX === 'number' ? opts.burstX : 0.5;
+          const by = opts && typeof opts.burstY === 'number' ? opts.burstY : 0.5;
+          self._spawnParticles(bx, by, '#4ade80', 18);
+          self._spawnPopup(bx, Math.max(0.18, by - 0.08), '+' + pts + ' pkt', '#86efac');
+          if (opts && opts.extraPopup) {
+            self._spawnPopup(0.5, 0.34, opts.extraPopup, '#f2c94c');
+          } else if (mult > 1) {
+            self._spawnPopup(0.5, 0.34, 'SERIA ×' + mult + '!', '#f2c94c');
+          }
+
+          self._updateHud();
+          self._pluginWaitingAdvance = true;
+          self._spawnCooldown =
+            opts && typeof opts.autoAdvanceDelay === 'number' ? opts.autoAdvanceDelay : 0.48;
+          return pts;
+        },
+        recordMiss: function (card, opts) {
+          if (self._roundResolved || self._state !== 'playing' || !card) return;
+          self._roundResolved = true;
+
+          self._wrongCount += 1;
+          self._streak = 0;
+
+          HistGame.Storage.saveArcadeCardResult(self._level.id, card.id, false);
+          self._sessionMissedMap[card.id] = {
+            cue: card.cue,
+            answer: card.answer
+          };
+
+          const alreadyQueued = self._retryQueue.some((r) => r.cardId === card.id);
+          if (!alreadyQueued) {
+            self._retryQueue.push({
+              cardId: card.id,
+              dueAtTurn: self._turnIndex + 2 + Math.floor(Math.random() * 2)
+            });
+          }
+
+          if (self._mode === 'challenge') {
+            self._lives = Math.max(0, self._lives - 1);
+          }
+
+          if (HistGame.Audio) HistGame.Audio.wrong();
+
+          const bx = opts && typeof opts.burstX === 'number' ? opts.burstX : 0.5;
+          const by = opts && typeof opts.burstY === 'number' ? opts.burstY : 0.5;
+          self._spawnParticles(bx, by, '#f87171', 14);
+          self._screenShakeTimer = 0.28;
+          self._heroHurtTimer = 0.4;
+          self._updateHud();
+
+          self._state = 'correction';
+          self._correctionTimer = 2.4;
+
+          const corrEl = document.getElementById('arcade-correction');
+          const tagEl = document.getElementById('arcade-correction-tag');
+          const pairEl = document.getElementById('arcade-correction-pair');
+          if (tagEl) {
+            tagEl.textContent =
+              (opts && opts.reasonText) || 'Zapamiętaj na przyszłość!';
+          }
+          if (pairEl) {
+            pairEl.innerHTML =
+              '<strong>' +
+              HistGame.escapeHtml(card.cue) +
+              '</strong>' +
+              ' <span class="arcade-corr-arrow">→</span> ' +
+              '<span>' +
+              HistGame.escapeHtml(card.answer) +
+              '</span>';
+          }
+          if (corrEl) corrEl.classList.remove('hidden');
+        },
+        playSound: function (kind) {
+          if (HistGame.Audio && typeof HistGame.Audio[kind] === 'function') {
+            HistGame.Audio[kind]();
+          }
+        },
+        spawnParticles: function (nx, ny, color, count) {
+          self._spawnParticles(nx, ny, color, count || 12);
+        },
+        spawnPopup: function (nx, ny, text, color) {
+          self._spawnPopup(nx, ny, text, color);
+        }
+      };
+    },
+
     startSession: function (mode) {
       if (!this._level || this._deck.length === 0) return;
+
+      this._teardownActivePlugin();
 
       this._mode = mode === 'practice' ? 'practice' : 'challenge';
       this._state = 'playing';
@@ -682,14 +1150,37 @@
       this._popups = [];
 
       this._setOverlayVisibility({ intro: false, pause: false, summary: false });
-      const pf = document.getElementById('arcade-playfield');
-      if (pf) pf.classList.remove('hidden');
       const corr = document.getElementById('arcade-correction');
       if (corr) corr.classList.add('hidden');
 
-      this._clearGateVisuals();
-      this._updateHud();
-      this._spawnNextBlock();
+      const plugin =
+        this._selectedGameId !== 'falling' && HistGame.ArcadeGames
+          ? HistGame.ArcadeGames[this._selectedGameId]
+          : null;
+
+      const pf = document.getElementById('arcade-playfield');
+      const customEl = document.getElementById('arcade-custom-stage');
+
+      if (plugin) {
+        if (pf) pf.classList.add('hidden');
+        if (customEl) {
+          customEl.innerHTML = '';
+          customEl.className = 'arcade-custom-stage ' + (plugin.stageClass || '');
+          customEl.classList.remove('hidden');
+        }
+        this._activePlugin = plugin;
+        this._hostApi = this._buildHostApi();
+        this._updateHud();
+        if (typeof plugin.start === 'function') {
+          plugin.start(this._hostApi);
+        }
+      } else {
+        if (customEl) customEl.classList.add('hidden');
+        if (pf) pf.classList.remove('hidden');
+        this._clearGateVisuals();
+        this._updateHud();
+        this._spawnNextBlock();
+      }
     },
 
     pause: function () {
@@ -1059,7 +1550,10 @@
     _finishCorrection: function () {
       const corrEl = document.getElementById('arcade-correction');
       if (corrEl) corrEl.classList.add('hidden');
+      const tagEl = document.getElementById('arcade-correction-tag');
+      if (tagEl) tagEl.textContent = 'Zapamiętaj na przyszłość!';
       this._gateFlashTimer = 0;
+      this._roundResolved = false;
       this._clearGateVisuals();
 
       if (this._mode === 'challenge' && this._lives <= 0) {
@@ -1072,12 +1566,19 @@
       }
 
       this._state = 'playing';
-      this._spawnNextBlock();
+      if (this._activePlugin) {
+        if (typeof this._activePlugin.onNextRound === 'function') {
+          this._activePlugin.onNextRound(this._hostApi);
+        }
+      } else {
+        this._spawnNextBlock();
+      }
     },
 
     _finishSession: function () {
       this._state = 'summary';
       this._activeBlock = null;
+      this._teardownActivePlugin();
       this._hidePlayfield();
 
       const prevBest = HistGame.Storage.getArcadeProgress(this._level.id).bestScore || 0;
@@ -1191,22 +1692,30 @@
       const slowEl = document.getElementById('arcade-slow-badge');
       const pauseBtn = document.getElementById('btn-arcade-pause');
 
+      const games = getRegisteredGames();
+      const selectedGame = games.find((g) => g.id === this._selectedGameId) || FALLING_GAME_META;
+
       if (titleEl && this._level) {
         titleEl.textContent = this._level.title;
       }
       if (modeEl) {
         if (this._state === 'intro') {
-          modeEl.textContent = 'Spadające Kroniki — wybór trybu';
+          modeEl.textContent = selectedGame.icon + ' ' + selectedGame.name + ' — wybór trybu';
         } else {
           modeEl.textContent =
-            this._mode === 'practice' ? '📖 Spokojna powtórka' : '⚔️ Wyzwanie';
+            selectedGame.icon +
+            ' ' +
+            selectedGame.name +
+            ' · ' +
+            (this._mode === 'practice' ? 'Spokojna powtórka' : 'Wyzwanie');
         }
       }
 
       if (livesEl) {
         if (this._mode === 'practice') {
+          const prefix = this._selectedGameId === 'falling' ? 'Klocek ' : 'Runda ';
           livesEl.textContent =
-            'Klocek ' + Math.min(this._turnIndex || 1, PRACTICE_TOTAL_BLOCKS) + ' / ' + PRACTICE_TOTAL_BLOCKS;
+            prefix + Math.min(this._turnIndex || 1, PRACTICE_TOTAL_BLOCKS) + ' / ' + PRACTICE_TOTAL_BLOCKS;
           livesEl.classList.add('is-practice');
           livesEl.setAttribute('aria-label', 'Postęp powtórki');
         } else {
@@ -1321,6 +1830,25 @@
 
       if (this._state !== 'playing') return;
 
+      if (this._activePlugin) {
+        if (this._pluginWaitingAdvance) {
+          this._spawnCooldown -= dt;
+          if (this._spawnCooldown <= 0) {
+            this._pluginWaitingAdvance = false;
+            if (this._mode === 'practice' && this._turnIndex >= PRACTICE_TOTAL_BLOCKS) {
+              this._finishSession();
+            } else if (typeof this._activePlugin.onNextRound === 'function') {
+              this._activePlugin.onNextRound(this._hostApi);
+            }
+          }
+          return;
+        }
+        if (typeof this._activePlugin.update === 'function') {
+          this._activePlugin.update(dt, this._hostApi);
+        }
+        return;
+      }
+
       if (!this._activeBlock) {
         if (this._spawnCooldown > 0) {
           this._spawnCooldown -= dt;
@@ -1403,61 +1931,70 @@
       ctx.fillStyle = pal.groundBot;
       ctx.fillRect(0, horizonY + Math.round((h - horizonY) * 0.38), w, h - horizonY);
 
-      // 5. Pasy gry (lewy / prawy) gdy gramy
-      if (this._state === 'playing' || this._state === 'correction' || this._state === 'paused') {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255, 238, 190, 0.14)';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([8, 8]);
-        ctx.beginPath();
-        ctx.moveTo(Math.round(w / 2), 16);
-        ctx.lineTo(Math.round(w / 2), horizonY);
-        ctx.stroke();
-        ctx.restore();
-
-        if (this._activeBlock && (this._activeBlock.lane === 'left' || this._activeBlock.lane === 'right')) {
-          const laneX = this._activeBlock.lane === 'left' ? 0 : Math.round(w / 2);
-          const laneGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-          laneGrad.addColorStop(0, 'rgba(242, 201, 76, 0.02)');
-          laneGrad.addColorStop(1, 'rgba(242, 201, 76, 0.22)');
-          ctx.fillStyle = laneGrad;
-          ctx.fillRect(laneX, 0, Math.round(w / 2), horizonY);
+      if (this._activePlugin) {
+        if (
+          (this._state === 'playing' || this._state === 'correction' || this._state === 'paused') &&
+          typeof this._activePlugin.renderCanvas === 'function'
+        ) {
+          this._activePlugin.renderCanvas(ctx, w, h, this._hostApi);
         }
-      }
+      } else {
+        // 5. Pasy gry (lewy / prawy) gdy gramy
+        if (this._state === 'playing' || this._state === 'correction' || this._state === 'paused') {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 238, 190, 0.14)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([8, 8]);
+          ctx.beginPath();
+          ctx.moveTo(Math.round(w / 2), 16);
+          ctx.lineTo(Math.round(w / 2), horizonY);
+          ctx.stroke();
+          ctx.restore();
 
-      // 6. Postać gracza pośrodku u dołu
-      if (
-        (this._state === 'playing' || this._state === 'correction' || this._state === 'paused') &&
-        HistGame.Sprites &&
-        typeof HistGame.Sprites.getCharacterCanvas === 'function'
-      ) {
-        const gender = HistGame.Storage ? HistGame.Storage.getHeroGender() : 'boy';
-        const spriteId = gender === 'girl' ? 'hero_girl' : 'hero_boy';
-        let heroDir = 'down';
-        let walkFrame = 0;
-        if (this._activeBlock) {
-          if (this._activeBlock.lane === 'left') heroDir = 'left';
-          else if (this._activeBlock.lane === 'right') heroDir = 'right';
-          if (Math.abs((this._activeBlock.lane === 'left' ? 0.25 : this._activeBlock.lane === 'right' ? 0.75 : 0.5) - this._activeBlock.visualX) > 0.04) {
-            walkFrame = Math.floor(this._elapsed * 10) % 2 === 0 ? 1 : 2;
+          if (this._activeBlock && (this._activeBlock.lane === 'left' || this._activeBlock.lane === 'right')) {
+            const laneX = this._activeBlock.lane === 'left' ? 0 : Math.round(w / 2);
+            const laneGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+            laneGrad.addColorStop(0, 'rgba(242, 201, 76, 0.02)');
+            laneGrad.addColorStop(1, 'rgba(242, 201, 76, 0.22)');
+            ctx.fillStyle = laneGrad;
+            ctx.fillRect(laneX, 0, Math.round(w / 2), horizonY);
           }
         }
-        const sprite = HistGame.Sprites.getCharacterCanvas(spriteId, heroDir, walkFrame);
-        const size = w < 520 ? 44 : 56;
-        const jumpOffset = this._heroJumpTimer > 0 ? -Math.sin((this._heroJumpTimer / 0.36) * Math.PI) * 14 : 0;
-        const hurtShift = this._heroHurtTimer > 0 ? Math.sin(this._elapsed * 55) * 4 : 0;
-        const hx = Math.round(w / 2 - size / 2 + hurtShift);
-        const hy = Math.round(h - (w < 520 ? 124 : 132) + jumpOffset);
 
-        ctx.save();
-        ctx.imageSmoothingEnabled = false;
-        // Cień pod bohaterem
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-        ctx.beginPath();
-        ctx.ellipse(Math.round(w / 2), hy + size - 3, size * 0.34, 5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.drawImage(sprite, 0, 0, 16, 16, hx, hy, size, size);
-        ctx.restore();
+        // 6. Postać gracza pośrodku u dołu
+        if (
+          (this._state === 'playing' || this._state === 'correction' || this._state === 'paused') &&
+          HistGame.Sprites &&
+          typeof HistGame.Sprites.getCharacterCanvas === 'function'
+        ) {
+          const gender = HistGame.Storage ? HistGame.Storage.getHeroGender() : 'boy';
+          const spriteId = gender === 'girl' ? 'hero_girl' : 'hero_boy';
+          let heroDir = 'down';
+          let walkFrame = 0;
+          if (this._activeBlock) {
+            if (this._activeBlock.lane === 'left') heroDir = 'left';
+            else if (this._activeBlock.lane === 'right') heroDir = 'right';
+            if (Math.abs((this._activeBlock.lane === 'left' ? 0.25 : this._activeBlock.lane === 'right' ? 0.75 : 0.5) - this._activeBlock.visualX) > 0.04) {
+              walkFrame = Math.floor(this._elapsed * 10) % 2 === 0 ? 1 : 2;
+            }
+          }
+          const sprite = HistGame.Sprites.getCharacterCanvas(spriteId, heroDir, walkFrame);
+          const size = w < 520 ? 44 : 56;
+          const jumpOffset = this._heroJumpTimer > 0 ? -Math.sin((this._heroJumpTimer / 0.36) * Math.PI) * 14 : 0;
+          const hurtShift = this._heroHurtTimer > 0 ? Math.sin(this._elapsed * 55) * 4 : 0;
+          const hx = Math.round(w / 2 - size / 2 + hurtShift);
+          const hy = Math.round(h - (w < 520 ? 124 : 132) + jumpOffset);
+
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          // Cień pod bohaterem
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+          ctx.beginPath();
+          ctx.ellipse(Math.round(w / 2), hy + size - 3, size * 0.34, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.drawImage(sprite, 0, 0, 16, 16, hx, hy, size, size);
+          ctx.restore();
+        }
       }
 
       // 7. Cząsteczki pixel-art

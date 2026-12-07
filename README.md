@@ -23,12 +23,19 @@ Statyczna gra edukacyjna 2D RPG w stylu pixel-art do nauki historii Polski (klas
 - **Telefon / tablet:**
   - Ekranowy pad kierunkowy (po lewej) i przycisk akcji (po prawej) lub dotknięcie miejsca na mapie.
 
-## Gra zręcznościowa „Spadające Kroniki”
+## Gry zręcznościowe (8 trybów utrwalania wiedzy)
 
-Na karcie każdego rozdziału w menu głównym (oraz na ekranie zwycięstwa po ukończeniu lekcji) znajduje się przycisk **🎮 Gra zręcznościowa**, uruchamiający tryb utrwalania wiedzy:
-- **Dwa tryby gry:** **⚔️ Wyzwanie** (3 serca, stałe spokojne tempo, combo, klocki specjalne i medale) oraz **📖 Spokojna powtórka** (stałe łagodne tempo bez utraty żyć, 15 klocków).
-- **Adaptacyjne zapamiętywanie:** błędnie dopasowane daty, postacie i pojęcia wracają częściej po 2–3 kolejnych klockach, a dobrze opanowane pojawiają się rzadziej (z czasem także w wersji odwróconej).
-- **Sterowanie:** `A`/`D` lub strzałki `◀`/`▶` (albo kliknięcie/dotknięcie lewej lub prawej strony planszy), a `↓` / `Spacja` przyspiesza opadanie.
+Na karcie każdego rozdziału w menu głównym (oraz na ekranie zwycięstwa po ukończeniu lekcji) znajduje się przycisk **🎮 Gry zręcznościowe**, uruchamiający 8 różnych gier dopasowanych do tematu lekcji:
+- **🧱 Spadające Kroniki** — kieruj spadający klocek do właściwej bramy.
+- **🏹 Turniej Łuczniczy** — strzelaj do ruchomych tarcz z poprawną odpowiedzią.
+- **⛵ Łapacz Skarbów** — steruj łodzią i łap pasujące zwoje, omijając zmyłki.
+- **🏃 Bieg Gońca** — przełączaj górny i dolny tor biegu przed właściwą bramą.
+- **🛡️ Obrona Grodu** — odbijaj nadlatujące pociski właściwą tarczą na murze.
+- **🏰 Zamek Zagadek** — wskazuj otwierające się okno baszty z pasującą odpowiedzią.
+- **🛞 Karawana Czasu** — wskaż najstarszy lub pasujący wóz jadącej karawany.
+- **⚡ Prawda czy Fałsz** — błyskawicznie oceniaj prawdziwość połączeń faktów.
+
+Wszystkie gry obsługują dwa poziomy tempa (**⚔️ Wyzwanie** z 3 sercami i medalami oraz **📖 Spokojna powtórka** bez utraty żyć), wspólny licznik sumy punktów oraz **adaptacyjne zapamiętywanie** (błędne hasła wracają częściej po 2–3 rundach, a opanowane rzadziej, również w wersji odwróconej).
 
 ## Zawartość Poziomu 1: „Chrzest Polski i pierwsi królowie” (966–1025)
 
