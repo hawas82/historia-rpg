@@ -26,7 +26,7 @@ Statyczna gra edukacyjna 2D RPG w stylu pixel-art do nauki historii Polski (klas
 ## Gra zręcznościowa „Spadające Kroniki”
 
 Na karcie każdego rozdziału w menu głównym (oraz na ekranie zwycięstwa po ukończeniu lekcji) znajduje się przycisk **🎮 Gra zręcznościowa**, uruchamiający tryb utrwalania wiedzy:
-- **Dwa tryby gry:** **⚔️ Wyzwanie** (3 serca, rosnące tempo, combo, klocki specjalne i medale) oraz **📖 Spokojna powtórka** (stałe łagodne tempo bez utraty żyć, 15 klocków).
+- **Dwa tryby gry:** **⚔️ Wyzwanie** (3 serca, stałe spokojne tempo, combo, klocki specjalne i medale) oraz **📖 Spokojna powtórka** (stałe łagodne tempo bez utraty żyć, 15 klocków).
 - **Adaptacyjne zapamiętywanie:** błędnie dopasowane daty, postacie i pojęcia wracają częściej po 2–3 kolejnych klockach, a dobrze opanowane pojawiają się rzadziej (z czasem także w wersji odwróconej).
 - **Sterowanie:** `A`/`D` lub strzałki `◀`/`▶` (albo kliknięcie/dotknięcie lewej lub prawej strony planszy), a `↓` / `Spacja` przyspiesza opadanie.
 

@@ -771,9 +771,9 @@
         }
       }
 
-      let fallDuration = 10.0;
+      let fallDuration = 20.0;
       if (this._mode === 'challenge') {
-        const base = Math.max(4.2, 8.6 - this._correctCount * 0.24);
+        const base = 17.2;
         fallDuration = this._slowBlocksLeft > 0 ? base * 1.45 : base;
       }
 
