@@ -14,6 +14,7 @@
       voiceEnabled: true,
       voiceMaleName: '',
       voiceFemaleName: '',
+      heroSkins: { boy: null, girl: null },
       levels: {}
     };
   }
@@ -49,6 +50,12 @@
         base.voiceEnabled = typeof loaded.voiceEnabled === 'boolean' ? loaded.voiceEnabled : true;
         base.voiceMaleName = typeof loaded.voiceMaleName === 'string' ? loaded.voiceMaleName : '';
         base.voiceFemaleName = typeof loaded.voiceFemaleName === 'string' ? loaded.voiceFemaleName : '';
+        if (loaded.heroSkins && typeof loaded.heroSkins === 'object') {
+          base.heroSkins = {
+            boy: loaded.heroSkins.boy && typeof loaded.heroSkins.boy === 'object' ? cloneState(loaded.heroSkins.boy) : null,
+            girl: loaded.heroSkins.girl && typeof loaded.heroSkins.girl === 'object' ? cloneState(loaded.heroSkins.girl) : null
+          };
+        }
         base.levels = loaded.levels && typeof loaded.levels === 'object' ? loaded.levels : {};
       }
       this._state = base;
@@ -74,6 +81,30 @@
     setHeroGender: function (gender) {
       this.load().heroGender = gender === 'girl' ? 'girl' : 'boy';
       this.save();
+    },
+
+    getHeroSkin: function (gender) {
+      const state = this.load();
+      if (!state.heroSkins || typeof state.heroSkins !== 'object') {
+        return null;
+      }
+      const key = gender === 'girl' ? 'girl' : 'boy';
+      const skin = state.heroSkins[key];
+      return skin && typeof skin === 'object' ? cloneState(skin) : null;
+    },
+
+    setHeroSkin: function (gender, skin) {
+      const state = this.load();
+      if (!state.heroSkins || typeof state.heroSkins !== 'object') {
+        state.heroSkins = { boy: null, girl: null };
+      }
+      const key = gender === 'girl' ? 'girl' : 'boy';
+      state.heroSkins[key] = skin && typeof skin === 'object' ? cloneState(skin) : null;
+      this.save();
+    },
+
+    resetHeroSkin: function (gender) {
+      this.setHeroSkin(gender, null);
     },
 
     isMuted: function () {

@@ -357,6 +357,11 @@ kbd {
   text-align: center;
 }
 
+.hero-edit-btn {
+  width: 100%;
+  margin-top: 12px;
+}
+
 .help-list {
   margin: 8px 0 0;
   padding-left: 18px;
@@ -863,6 +868,179 @@ body.hide-touch-controls .touch-controls {
 .voice-status-note.is-warn {
   border-color: #b47727;
   background: #fdf3de;
+}
+
+/* Edytor skina postaci */
+.overlay-skin {
+  z-index: 60;
+}
+
+.skin-card {
+  max-width: 780px;
+}
+
+.skin-editor-layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.skin-preview-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.skin-gender-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.skin-preview-stage {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: linear-gradient(180deg, #b8dcfa 0%, #d8ecfc 70%, #4c8c42 70%, #3f7937 100%);
+  border: 3px solid var(--wood-dark);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.skin-preview-actions,
+.skin-utility-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.skin-utility-actions .btn {
+  flex: 1;
+}
+
+.skin-presets-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.skin-controls-col {
+  min-width: 0;
+  max-height: 56dvh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.skin-controls-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skin-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.skin-control-label {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--wood-dark);
+}
+
+.skin-pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.skin-pill {
+  padding: 5px 10px;
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--parchment-light);
+  border: 2px solid var(--parchment-edge);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.skin-pill:hover {
+  border-color: var(--wood-light);
+  transform: translateY(-1px);
+}
+
+.skin-pill.is-selected {
+  background: var(--gold-soft);
+  border-color: var(--crimson);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.skin-swatch-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.skin-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 2px solid #2b1a0e;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--crimson-dark);
+  background: var(--parchment-light);
+  transition: transform 0.1s ease, box-shadow 0.12s ease;
+}
+
+.skin-swatch:hover {
+  transform: scale(1.08);
+}
+
+.skin-swatch.is-selected {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 2px var(--crimson);
+}
+
+.skin-swatch.is-none {
+  background: repeating-linear-gradient(
+    -45deg,
+    #f7efda,
+    #f7efda 5px,
+    #e0cca8 5px,
+    #e0cca8 10px
+  );
+}
+
+.skin-color-input {
+  width: 30px;
+  height: 28px;
+  padding: 1px;
+  border: 2px solid var(--wood-mid);
+  border-radius: 6px;
+  background: var(--parchment-light);
+  cursor: pointer;
+}
+
+.skin-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px 14px;
+  border-top: 2px solid var(--parchment-edge);
+  background: rgba(182, 134, 72, 0.12);
 }
 
 /* Okno dialogu RPG */
@@ -1524,6 +1702,17 @@ body.hide-touch-controls .touch-controls {
 
   .modal-body {
     padding: 14px;
+  }
+
+  .skin-editor-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .skin-controls-col {
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
   }
 
   .hud-inventory {

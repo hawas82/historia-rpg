@@ -5,6 +5,9 @@
     const HistGame = window.HistGame;
 
     HistGame.Storage.load();
+    if (HistGame.Sprites && HistGame.Sprites.applyHeroSkinsFromStorage) {
+      HistGame.Sprites.applyHeroSkinsFromStorage();
+    }
     HistGame.Audio.init();
     if (HistGame.Speech) HistGame.Speech.init();
 

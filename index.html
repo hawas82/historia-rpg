@@ -45,6 +45,7 @@
                   <span class="hero-label">Młoda kronikarka</span>
                 </button>
               </div>
+              <button type="button" id="btn-edit-skin" class="btn btn-gold btn-sm hero-edit-btn">🎨 Edytuj skina</button>
             </section>
 
             <section class="parchment-panel controls-help" aria-labelledby="controls-title">
@@ -98,6 +99,7 @@
             <span id="chronicle-badge" class="badge hidden">0</span>
           </button>
           <button type="button" id="btn-touch-toggle" class="btn btn-wood btn-sm" title="Pokaż lub ukryj przyciski dotykowe">🎮</button>
+          <button type="button" id="btn-hud-skin" class="btn btn-wood btn-sm" title="Edytuj wygląd bohatera">🎨</button>
           <button type="button" id="btn-voice" class="btn btn-wood btn-sm" title="Włącz lub wyłącz czytanie rozmów (L)" aria-pressed="true">🗣️</button>
           <button type="button" id="btn-music" class="btn btn-wood btn-sm" title="Włącz lub wycisz muzykę w tle (N)" aria-pressed="false">🎵</button>
           <button type="button" id="btn-mute" class="btn btn-wood btn-sm" title="Wycisz lub włącz wszystkie dźwięki" aria-pressed="false">🔊</button>
@@ -245,6 +247,50 @@
         </div>
       </div>
     </div>
+
+    <!-- EDYTOR SKINA POSTACI -->
+    <div id="skin-overlay" class="overlay overlay-skin hidden" role="dialog" aria-modal="true" aria-labelledby="skin-modal-title">
+      <div class="modal-card parchment-panel skin-card">
+        <header class="modal-header">
+          <div>
+            <h2 id="skin-modal-title">Edytor skina postaci</h2>
+            <p class="modal-subtitle">Dostosuj fryzurę, nakrycie głowy, kolory stroju i wybierz gotowy motyw historyczny.</p>
+          </div>
+          <button type="button" id="btn-skin-close" class="btn btn-subtle btn-sm" aria-label="Zamknij edytor skina">✕</button>
+        </header>
+        <div class="modal-body skin-editor-layout">
+          <div class="skin-preview-col">
+            <div class="skin-gender-tabs">
+              <button type="button" id="skin-gender-boy" class="skin-pill is-selected" aria-pressed="true">Kronikarz</button>
+              <button type="button" id="skin-gender-girl" class="skin-pill" aria-pressed="false">Kronikarka</button>
+            </div>
+            <div class="skin-preview-stage">
+              <canvas id="skin-preview-canvas" class="pixel-canvas" width="128" height="128"></canvas>
+            </div>
+            <div class="skin-preview-actions">
+              <button type="button" id="btn-skin-rot-left" class="btn btn-wood btn-sm" title="Obróć w lewo">◀ Obróć</button>
+              <button type="button" id="btn-skin-walk-toggle" class="btn btn-wood btn-sm" aria-pressed="true">🏃 Chód: Wł.</button>
+              <button type="button" id="btn-skin-rot-right" class="btn btn-wood btn-sm" title="Obróć w prawo">Obróć ▶</button>
+            </div>
+            <div class="skin-presets-wrap">
+              <div class="skin-control-label">Gotowe stroje historyczne</div>
+              <div id="skin-presets" class="skin-pill-group"></div>
+            </div>
+            <div class="skin-utility-actions">
+              <button type="button" id="btn-skin-random" class="btn btn-subtle btn-sm">🎲 Losuj</button>
+              <button type="button" id="btn-skin-reset" class="btn btn-subtle btn-sm">↺ Domyślny</button>
+            </div>
+          </div>
+          <div class="skin-controls-col">
+            <div id="skin-controls" class="skin-controls-list"></div>
+          </div>
+        </div>
+        <footer class="skin-footer">
+          <button type="button" id="btn-skin-cancel" class="btn btn-subtle">Anuluj</button>
+          <button type="button" id="btn-skin-save" class="btn btn-gold">Zapisz wygląd ✓</button>
+        </footer>
+      </div>
+    </div>
   </div>
 
   <!-- Skrypty ładowane klasycznie dla 100% zgodności z file:// bez serwera -->
@@ -256,6 +302,7 @@
   <script src="js/sprites.js"></script>
   <script src="js/quests.js"></script>
   <script src="js/minigames.js"></script>
+  <script src="js/skin-editor.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/interactions.js"></script>
   <script src="js/engine.js"></script>

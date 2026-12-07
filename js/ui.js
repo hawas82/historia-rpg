@@ -27,6 +27,14 @@
           }
         });
       }
+      if (HistGame.SkinEditor && typeof HistGame.SkinEditor.init === 'function') {
+        HistGame.SkinEditor.init({
+          onSaved: () => {
+            this._renderHeroPreviews();
+            this._updateGenderButtons();
+          }
+        });
+      }
       this.syncAudioButtons();
       this.syncDialogueSpeechUi(false);
     },
@@ -58,9 +66,24 @@
       boyBtn.addEventListener('click', () => setGender('boy'));
       girlBtn.addEventListener('click', () => setGender('girl'));
 
+      ['btn-edit-skin', 'btn-hud-skin'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('click', () => {
+            if (HistGame.SkinEditor && typeof HistGame.SkinEditor.open === 'function') {
+              HistGame.SkinEditor.open(HistGame.Storage.getHeroGender());
+            }
+          });
+        }
+      });
+
       document.getElementById('btn-reset-save').addEventListener('click', () => {
         if (window.confirm('Czy na pewno chcesz wyczyścić wszystkie zapisane postępy i gwiazdki?')) {
           HistGame.Storage.resetAll();
+          if (HistGame.Sprites && HistGame.Sprites.applyHeroSkinsFromStorage) {
+            HistGame.Sprites.applyHeroSkinsFromStorage();
+          }
+          this._renderHeroPreviews();
           HistGame.Audio.syncFromStorage();
           if (HistGame.Speech) HistGame.Speech.syncFromStorage();
           this.syncAudioButtons();
@@ -905,8 +928,14 @@
       }
     },
 
+    /* EDYTOR SKINA */
+    isSkinEditorOpen: function () {
+      return Boolean(HistGame.SkinEditor && HistGame.SkinEditor.isOpen());
+    },
+
     isAnyModalOpen: function () {
       return (
+        this.isSkinEditorOpen() ||
         this.isVoiceSettingsOpen() ||
         this.isDialogueOpen() ||
         HistGame.Minigames.isOpen() ||
@@ -917,6 +946,10 @@
     },
 
     closeTopOverlay: function () {
+      if (this.isSkinEditorOpen()) {
+        HistGame.SkinEditor.close();
+        return true;
+      }
       if (this.isVoiceSettingsOpen()) {
         this.closeVoiceSettings();
         return true;
@@ -941,6 +974,7 @@
     },
 
     closeAllOverlays: function () {
+      if (HistGame.SkinEditor) HistGame.SkinEditor.close();
       this.closeVoiceSettings();
       this.closeChronicle();
       this.closeQuests();

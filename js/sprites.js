@@ -31,11 +31,32 @@
     'X': { name: 'sztandar', solid: true, minimapColor: '#b82c2d' }
   };
 
-  const CHARACTER_STYLES = {
-    hero_boy: {
+  function isValidHex(color) {
+    return typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color);
+  }
+
+  function darkenHex(hex, factor) {
+    if (!isValidHex(hex)) return '#000000';
+    const f = Math.max(0, Math.min(1, typeof factor === 'number' ? factor : 0.2));
+    const r = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(1, 3), 16) * (1 - f))));
+    const g = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(3, 5), 16) * (1 - f))));
+    const b = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(5, 7), 16) * (1 - f))));
+    return (
+      '#' +
+      r.toString(16).padStart(2, '0') +
+      g.toString(16).padStart(2, '0') +
+      b.toString(16).padStart(2, '0')
+    );
+  }
+
+  const DEFAULT_HERO_STYLES = {
+    boy: {
       skin: '#f4c79c',
       skinShade: '#d9a477',
       hair: '#4a2e1b',
+      hairStyle: 'short',
+      eyeColor: '#23170d',
+      beard: false,
       headgear: 'cap',
       headPrimary: '#2f5d8c',
       headAccent: '#e2b740',
@@ -45,10 +66,13 @@
       belt: '#4a2c16',
       boots: '#3b2414'
     },
-    hero_girl: {
+    girl: {
       skin: '#f5ccb0',
       skinShade: '#dcab88',
       hair: '#783f1d',
+      hairStyle: 'long',
+      eyeColor: '#23170d',
+      beard: false,
       headgear: 'beret',
       headPrimary: '#9e2a2b',
       headAccent: '#f2c94c',
@@ -57,7 +81,12 @@
       cloak: '#b23b3b',
       belt: '#4a2c16',
       boots: '#3b2414'
-    },
+    }
+  };
+
+  const CHARACTER_STYLES = {
+    hero_boy: Object.assign({}, DEFAULT_HERO_STYLES.boy),
+    hero_girl: Object.assign({}, DEFAULT_HERO_STYLES.girl),
     mieszko: {
       skin: '#efc094',
       skinShade: '#d19b6b',
@@ -464,28 +493,92 @@
     return c;
   }
 
-  function renderCharacter(spriteId, dir, frame) {
-    const key = spriteId + '_' + dir + '_' + frame;
-    if (charCache[key]) return charCache[key];
+  const ALLOWED_HEADGEAR = new Set([
+    'none', 'cap', 'beret', 'hood', 'hat', 'helmet',
+    'ducal_cap', 'royal_crown', 'veil_circlet', 'flower_crown'
+  ]);
 
-    const st = CHARACTER_STYLES[spriteId] || CHARACTER_STYLES.wedrowiec;
+  function getDefaultHeroStyle(gender) {
+    const key = gender === 'girl' ? 'girl' : 'boy';
+    return Object.assign({}, DEFAULT_HERO_STYLES[key]);
+  }
+
+  function normalizeHeroStyle(raw, gender) {
+    const out = getDefaultHeroStyle(gender);
+    if (raw && typeof raw === 'object') {
+      const hexFields = ['skin', 'hair', 'eyeColor', 'headPrimary', 'headAccent', 'tunic', 'belt', 'boots'];
+      for (let i = 0; i < hexFields.length; i += 1) {
+        const f = hexFields[i];
+        if (isValidHex(raw[f])) {
+          out[f] = raw[f];
+        }
+      }
+      if (raw.cloak === 'none' || isValidHex(raw.cloak)) {
+        out.cloak = raw.cloak;
+      }
+      if (raw.hairStyle === 'long' || raw.hairStyle === 'short') {
+        out.hairStyle = raw.hairStyle;
+      }
+      if (typeof raw.beard === 'boolean') {
+        out.beard = raw.beard;
+      } else if (isValidHex(raw.beard)) {
+        out.beard = raw.beard;
+      }
+      if (ALLOWED_HEADGEAR.has(raw.headgear)) {
+        out.headgear = raw.headgear;
+      }
+    }
+    out.skinShade = darkenHex(out.skin, 0.14);
+    out.tunicShade = darkenHex(out.tunic, 0.24);
+    return out;
+  }
+
+  function getEffectiveHeroStyle(gender) {
+    const saved = HistGame.Storage && typeof HistGame.Storage.getHeroSkin === 'function'
+      ? HistGame.Storage.getHeroSkin(gender)
+      : null;
+    return normalizeHeroStyle(saved, gender);
+  }
+
+  function invalidateCharacterCache(spriteId) {
+    const prefix = spriteId + '_';
+    Object.keys(charCache).forEach((k) => {
+      if (k.indexOf(prefix) === 0) {
+        delete charCache[k];
+      }
+    });
+    delete portraitCache[spriteId];
+  }
+
+  function applyHeroSkinsFromStorage() {
+    CHARACTER_STYLES.hero_boy = getEffectiveHeroStyle('boy');
+    CHARACTER_STYLES.hero_girl = getEffectiveHeroStyle('girl');
+    invalidateCharacterCache('hero_boy');
+    invalidateCharacterCache('hero_girl');
+  }
+
+  function drawCharacterCanvas(st, dir, frame) {
     const c = makeCanvas(16, 16);
     const ctx = c.getContext('2d');
 
     const bobY = frame === 0 ? 0 : -1;
     const legL = frame === 1 ? -1 : frame === 2 ? 1 : 0;
     const legR = frame === 1 ? 1 : frame === 2 ? -1 : 0;
+    const eyeCol = st.eyeColor || '#23170d';
+    const beardCol = st.beard === true ? st.hair : st.beard;
 
     // Płaszcz z tyłu (widoczny z boku i z tyłu)
-    if (dir === 'up') {
-      px(ctx, 4, 7 + bobY, 8, 6, st.cloak);
-    } else if (dir === 'left') {
-      px(ctx, 8, 7 + bobY, 4, 6, st.cloak);
-    } else if (dir === 'right') {
-      px(ctx, 4, 7 + bobY, 4, 6, st.cloak);
-    } else {
-      px(ctx, 3, 8 + bobY, 1, 5, st.cloak);
-      px(ctx, 12, 8 + bobY, 1, 5, st.cloak);
+    if (st.cloak && st.cloak !== 'none') {
+      if (dir === 'up') {
+        px(ctx, 4, 7 + bobY, 8, 6, st.cloak);
+      } else if (dir === 'left') {
+        px(ctx, 8, 7 + bobY, 4, 6, st.cloak);
+      } else if (dir === 'right') {
+        px(ctx, 4, 7 + bobY, 4, 6, st.cloak);
+      } else {
+        px(ctx, 3, 8 + bobY, 1, 5, st.cloak);
+        px(ctx, 12, 8 + bobY, 1, 5, st.cloak);
+      }
     }
 
     // Tułów / tunika
@@ -518,33 +611,42 @@
 
     // Włosy i twarz w zależności od kierunku
     if (dir === 'up') {
-      px(ctx, 4, 2 + bobY, 8, 5, st.hair);
+      px(ctx, 4, 2 + bobY, 8, st.hairStyle === 'long' ? 7 : 5, st.hair);
     } else if (dir === 'left') {
       px(ctx, 7, 2 + bobY, 5, 5, st.hair);
-      px(ctx, 5, 4 + bobY, 1, 1, '#23170d');
-      if (st.beard) {
-        px(ctx, 4, 5 + bobY, 3, 2, st.beard);
+      if (st.hairStyle === 'long') {
+        px(ctx, 9, 3 + bobY, 3, 5, st.hair);
+      }
+      px(ctx, 5, 4 + bobY, 1, 1, eyeCol);
+      if (beardCol) {
+        px(ctx, 4, 5 + bobY, 3, 2, beardCol);
       }
     } else if (dir === 'right') {
       px(ctx, 4, 2 + bobY, 5, 5, st.hair);
-      px(ctx, 10, 4 + bobY, 1, 1, '#23170d');
-      if (st.beard) {
-        px(ctx, 9, 5 + bobY, 3, 2, st.beard);
+      if (st.hairStyle === 'long') {
+        px(ctx, 4, 3 + bobY, 3, 5, st.hair);
+      }
+      px(ctx, 10, 4 + bobY, 1, 1, eyeCol);
+      if (beardCol) {
+        px(ctx, 9, 5 + bobY, 3, 2, beardCol);
       }
     } else {
       px(ctx, 4, 2 + bobY, 8, 1, st.hair);
-      px(ctx, 4, 3 + bobY, 1, 2, st.hair);
-      px(ctx, 11, 3 + bobY, 1, 2, st.hair);
-      px(ctx, 5, 4 + bobY, 1, 1, '#23170d');
-      px(ctx, 10, 4 + bobY, 1, 1, '#23170d');
-      if (st.beard) {
-        px(ctx, 5, 6 + bobY, 6, 1, st.beard);
-        px(ctx, 6, 7 + bobY, 4, 1, st.beard);
+      const sideH = st.hairStyle === 'long' ? 5 : 2;
+      px(ctx, 4, 3 + bobY, 1, sideH, st.hair);
+      px(ctx, 11, 3 + bobY, 1, sideH, st.hair);
+      px(ctx, 5, 4 + bobY, 1, 1, eyeCol);
+      px(ctx, 10, 4 + bobY, 1, 1, eyeCol);
+      if (beardCol) {
+        px(ctx, 5, 6 + bobY, 6, 1, beardCol);
+        px(ctx, 6, 7 + bobY, 4, 1, beardCol);
       }
     }
 
     // Nakrycie głowy / atrybut historyczny
     switch (st.headgear) {
+      case 'none':
+        break;
       case 'cap':
         px(ctx, 4, 1 + bobY, 8, 2, st.headPrimary);
         px(ctx, 5, 1 + bobY, 6, 1, st.headAccent);
@@ -564,8 +666,8 @@
         px(ctx, 3, 2 + bobY, 10, 4, st.headPrimary);
         if (dir !== 'up') {
           px(ctx, 5, 3 + bobY, 6, 4, st.skin);
-          px(ctx, 5, 4 + bobY, 1, 1, '#23170d');
-          px(ctx, 10, 4 + bobY, 1, 1, '#23170d');
+          px(ctx, 5, 4 + bobY, 1, 1, eyeCol);
+          px(ctx, 10, 4 + bobY, 1, 1, eyeCol);
         }
         px(ctx, 4, 1 + bobY, 8, 1, st.headAccent);
         break;
@@ -591,6 +693,17 @@
         px(ctx, 4, 1 + bobY, 8, 3, st.headPrimary);
         px(ctx, 7, 1 + bobY, 2, 4, st.headAccent);
         break;
+      case 'flower_crown':
+        px(ctx, 4, 1 + bobY, 8, 1, '#4c9644');
+        px(ctx, 4, 1 + bobY, 1, 1, '#f2c94c');
+        px(ctx, 6, 1 + bobY, 1, 1, '#d94848');
+        px(ctx, 8, 1 + bobY, 1, 1, '#fff7e0');
+        px(ctx, 10, 1 + bobY, 1, 1, '#6ec1e4');
+        if (dir !== 'up') {
+          px(ctx, 5, 2 + bobY, 1, 1, '#f2c94c');
+          px(ctx, 10, 2 + bobY, 1, 1, '#d94848');
+        }
+        break;
       case 'hat':
       default:
         px(ctx, 3, 2 + bobY, 10, 1, st.headPrimary);
@@ -598,8 +711,21 @@
         break;
     }
 
+    return c;
+  }
+
+  function renderCharacter(spriteId, dir, frame) {
+    const key = spriteId + '_' + dir + '_' + frame;
+    if (charCache[key]) return charCache[key];
+
+    const st = CHARACTER_STYLES[spriteId] || CHARACTER_STYLES.wedrowiec;
+    const c = drawCharacterCanvas(st, dir, frame);
     charCache[key] = c;
     return c;
+  }
+
+  function renderCharacterWithStyle(style, dir, frame) {
+    return drawCharacterCanvas(style || DEFAULT_HERO_STYLES.boy, dir || 'down', frame || 0);
   }
 
   function renderPortraitDataUrl(spriteId) {
@@ -713,8 +839,16 @@
       const t = TILES[char];
       return t ? Boolean(t.solid) : true;
     },
+    isValidHex: isValidHex,
+    darkenHex: darkenHex,
+    getDefaultHeroStyle: getDefaultHeroStyle,
+    normalizeHeroStyle: normalizeHeroStyle,
+    getEffectiveHeroStyle: getEffectiveHeroStyle,
+    invalidateCharacterCache: invalidateCharacterCache,
+    applyHeroSkinsFromStorage: applyHeroSkinsFromStorage,
     getTileCanvas: renderTile,
     getCharacterCanvas: renderCharacter,
+    renderCharacterWithStyle: renderCharacterWithStyle,
     getPortraitDataUrl: renderPortraitDataUrl,
     getItemCanvas: renderItem,
     getItemDataUrl: renderItemDataUrl

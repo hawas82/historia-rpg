@@ -252,6 +252,10 @@
           return;
         }
 
+        if (HistGame.UI.isSkinEditorOpen && HistGame.UI.isSkinEditorOpen()) {
+          return;
+        }
+
         if (HistGame.UI.isDialogueOpen()) {
           if (code === 'Space' || code === 'Enter' || code === 'KeyE') {
             e.preventDefault();

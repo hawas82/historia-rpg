@@ -18,6 +18,8 @@ Statyczna gra edukacyjna 2D RPG w stylu pixel-art do nauki historii Polski (klas
   - `L` — włączenie / wyłączenie czytania dialogów (przycisk 🗣️)
   - `R` — ponowne odsłuchanie / zatrzymanie aktualnej kwestii w oknie rozmowy
   - `Esc` — zamknięcie bieżącego okna
+- **Wygląd bohatera:**
+  - Przycisk **🎨 Edytuj skina** w menu głównym (i ikona `🎨` na pasku w grze) otwiera edytor skina z wyborem fryzury, brody, nakrycia głowy, kolorów oraz gotowych historycznych strojów.
 - **Telefon / tablet:**
   - Ekranowy pad kierunkowy (po lewej) i przycisk akcji (po prawej) lub dotknięcie miejsca na mapie.
 
