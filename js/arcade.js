@@ -145,6 +145,7 @@
         bestScore: 0,
         bestMedal: '',
         bestStreak: 0,
+        totalPoints: 0,
         sessionsPlayed: 0
       };
     }
@@ -172,6 +173,7 @@
       bestScore: arcade.bestScore || 0,
       bestMedal: arcade.bestMedal || '',
       bestStreak: arcade.bestStreak || 0,
+      totalPoints: arcade.totalPoints || 0,
       sessionsPlayed: arcade.sessionsPlayed || 0
     };
   }
@@ -600,6 +602,8 @@
 
     _showIntro: function () {
       this._state = 'intro';
+      this._score = 0;
+      this._streak = 0;
       this._activeBlock = null;
       this._hidePlayfield();
       this._setOverlayVisibility({ intro: true, pause: false, summary: false });
@@ -637,6 +641,9 @@
         if (summary.bestScore > 0) {
           const medal = MEDAL_LABELS[summary.bestMedal] || MEDAL_LABELS[''];
           recEl.textContent = medal.icon + ' Rekord: ' + summary.bestScore + ' pkt';
+          recEl.classList.remove('hidden');
+        } else if (summary.totalPoints > 0) {
+          recEl.textContent = '⭐ Zdobyte: ' + summary.totalPoints + ' pkt';
           recEl.classList.remove('hidden');
         } else {
           recEl.textContent = '';
@@ -932,7 +939,7 @@
         const speedBonus = blk.fastDrop ? Math.round((1 - blk.dropStartY) * 50) : 0;
         const specialMult = blk.specialType === 'bonus' ? 2 : 1;
         const pts = (100 + speedBonus) * mult * specialMult;
-        this._score += pts;
+        let earnedPts = pts;
 
         HistGame.Storage.saveArcadeCardResult(this._level.id, blk.card.id, true);
 
@@ -952,7 +959,7 @@
             popupExtra = '❤️ +1 SERCE!';
             popupColor = '#fda4af';
           } else {
-            this._score += 100;
+            earnedPts += 100;
             popupExtra = '❤️ PREMIA +100!';
             popupColor = '#fda4af';
           }
@@ -964,6 +971,11 @@
           if (mult > 1) {
             popupExtra = 'SERIA ×' + mult + '!';
           }
+        }
+
+        this._score += earnedPts;
+        if (HistGame.Storage && typeof HistGame.Storage.addArcadePoints === 'function') {
+          HistGame.Storage.addArcadePoints(this._level.id, earnedPts);
         }
 
         const gateId = blk.correctSide === 'left' ? 'arcade-gate-left' : 'arcade-gate-right';
@@ -1124,9 +1136,14 @@
       }
 
       if (statsEl) {
+        const totalAll =
+          HistGame.Storage && typeof HistGame.Storage.getTotalArcadePoints === 'function'
+            ? HistGame.Storage.getTotalArcadePoints()
+            : this._score;
         const items = [];
+        items.push('<div class="arcade-sum-stat"><span>Wynik rundy</span><strong>' + this._score + ' pkt</strong></div>');
+        items.push('<div class="arcade-sum-stat"><span>Suma punktów</span><strong>' + totalAll + ' pkt</strong></div>');
         if (this._mode === 'challenge') {
-          items.push('<div class="arcade-sum-stat"><span>Wynik</span><strong>' + this._score + ' pkt</strong></div>');
           items.push('<div class="arcade-sum-stat"><span>Rekord</span><strong>' + summary.bestScore + ' pkt</strong></div>');
         } else {
           items.push('<div class="arcade-sum-stat"><span>Trafienia</span><strong>' + this._correctCount + ' / ' + totalAns + '</strong></div>');
@@ -1169,6 +1186,7 @@
       const modeEl = document.getElementById('arcade-hud-mode-badge');
       const livesEl = document.getElementById('arcade-lives');
       const scoreEl = document.getElementById('arcade-score');
+      const totalScoreEl = document.getElementById('arcade-total-score');
       const comboEl = document.getElementById('arcade-combo');
       const slowEl = document.getElementById('arcade-slow-badge');
       const pauseBtn = document.getElementById('btn-arcade-pause');
@@ -1203,8 +1221,16 @@
       }
 
       if (scoreEl) {
-        scoreEl.textContent = this._score + ' pkt';
-        scoreEl.classList.toggle('hidden', this._mode === 'practice');
+        scoreEl.textContent = '⭐ ' + this._score + ' pkt';
+        scoreEl.classList.remove('hidden');
+      }
+
+      if (totalScoreEl) {
+        const totalAll =
+          HistGame.Storage && typeof HistGame.Storage.getTotalArcadePoints === 'function'
+            ? HistGame.Storage.getTotalArcadePoints()
+            : this._score;
+        totalScoreEl.textContent = '🏆 Suma: ' + totalAll + ' pkt';
       }
 
       if (comboEl) {

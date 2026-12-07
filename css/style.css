@@ -261,8 +261,20 @@ kbd {
   margin-top: 3px;
 }
 
-.menu-audio-controls {
+.menu-points-pill {
   margin-left: auto;
+  padding: 6px 13px;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  background: rgba(20, 12, 6, 0.62);
+  border: 2px solid var(--gold);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.menu-audio-controls {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1642,6 +1654,11 @@ body.hide-touch-controls .touch-controls {
    RESPONSYWNOŚĆ MOBILE / TABLET
    ========================================== */
 @media (max-width: 860px) {
+  .menu-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
   .menu-grid {
     grid-template-columns: 1fr;
   }
@@ -1741,6 +1758,12 @@ body.hide-touch-controls .touch-controls {
     min-width: 0;
   }
 
+  .menu-points-pill {
+    margin-left: 0;
+    font-size: 0.88rem;
+    padding: 4px 10px;
+  }
+
   .menu-audio-controls {
     margin-left: 0;
   }
@@ -1818,6 +1841,12 @@ body.hide-touch-controls .touch-controls {
 
 .arcade-score {
   color: var(--gold-bright);
+}
+
+.arcade-total-score {
+  background: rgba(65, 42, 16, 0.85);
+  border-color: var(--gold);
+  color: var(--gold-soft);
 }
 
 .arcade-combo.is-hot {

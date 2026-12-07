@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261207b">
+  <link rel="stylesheet" href="css/style.css?v=20261207c">
 </head>
 <body>
   <div id="app">
@@ -21,6 +21,7 @@
             <h1>Kroniki Polski</h1>
             <p class="subtitle">Przygodowa gra RPG 2D do nauki historii (klasy 4–6)</p>
           </div>
+          <div id="menu-total-points" class="menu-points-pill" title="Łączna suma zdobytych punktów w grach zręcznościowych">🏆 Suma punktów: 0 pkt</div>
           <div class="menu-audio-controls">
             <button type="button" id="btn-menu-voice" class="btn btn-wood btn-sm" title="Włącz lub wyłącz czytanie rozmów (L)" aria-pressed="true">🗣️</button>
             <button type="button" id="btn-menu-voice-settings" class="btn btn-wood btn-sm" title="Ustawienia głosów lektora">⚙️</button>
@@ -142,7 +143,8 @@
 
         <div class="arcade-stats-bar">
           <div id="arcade-lives" class="arcade-stat-pill arcade-lives" aria-label="Pozostałe życia">♥♥♥</div>
-          <div id="arcade-score" class="arcade-stat-pill arcade-score">0 pkt</div>
+          <div id="arcade-score" class="arcade-stat-pill arcade-score">⭐ 0 pkt</div>
+          <div id="arcade-total-score" class="arcade-stat-pill arcade-total-score" title="Łączna suma zdobytych punktów">🏆 Suma: 0 pkt</div>
           <div id="arcade-combo" class="arcade-stat-pill arcade-combo">Seria: 0</div>
           <div id="arcade-slow-badge" class="arcade-stat-pill arcade-slow hidden">⏳ Spowolnienie</div>
         </div>
@@ -447,16 +449,16 @@
 
   <!-- Skrypty ładowane klasycznie dla 100% zgodności z file:// bez serwera -->
   <script src="js/namespace.js"></script>
-  <script src="js/storage.js?v=20261207b"></script>
-  <script src="js/audio.js?v=20261207b"></script>
+  <script src="js/storage.js?v=20261207c"></script>
+  <script src="js/audio.js?v=20261207c"></script>
   <script src="js/music.js"></script>
   <script src="js/speech.js"></script>
   <script src="js/sprites.js"></script>
   <script src="js/quests.js"></script>
   <script src="js/minigames.js"></script>
-  <script src="js/arcade.js?v=20261207b"></script>
+  <script src="js/arcade.js?v=20261207c"></script>
   <script src="js/skin-editor.js"></script>
-  <script src="js/ui.js?v=20261207b"></script>
+  <script src="js/ui.js?v=20261207c"></script>
   <script src="js/interactions.js"></script>
   <script src="js/engine.js"></script>
   <script src="levels/level-01-chrzest-polski.js"></script>
@@ -467,6 +469,6 @@
   <script src="levels/level-06-rzeczpospolita-obojga-narodow.js"></script>
   <script src="levels/level-07-panstwo-bez-stosow.js"></script>
   <script src="levels/level-08-pierwsza-wolna-elekcja.js"></script>
-  <script src="js/main.js?v=20261207b"></script>
+  <script src="js/main.js?v=20261207c"></script>
 </body>
 </html>

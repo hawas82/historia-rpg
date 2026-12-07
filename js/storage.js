@@ -32,6 +32,7 @@
       bestScore: 0,
       bestMedal: '',
       bestStreak: 0,
+      totalPoints: 0,
       sessionsPlayed: 0,
       seenCounter: 0,
       cards: {}
@@ -47,6 +48,7 @@
         ? raw.bestMedal
         : '';
     base.bestStreak = Math.max(0, Number(raw.bestStreak) || 0);
+    base.totalPoints = Math.max(0, Number(raw.totalPoints) || 0, base.bestScore);
     base.sessionsPlayed = Math.max(0, Number(raw.sessionsPlayed) || 0);
     base.seenCounter = Math.max(0, Number(raw.seenCounter) || 0);
     if (raw.cards && typeof raw.cards === 'object') {
@@ -261,6 +263,28 @@
       }
       this.save();
       return arcade;
+    },
+
+    addArcadePoints: function (levelId, points) {
+      const arcade = this.getArcadeProgress(levelId);
+      const pts = Math.max(0, Math.round(Number(points) || 0));
+      arcade.totalPoints = Math.max(0, Number(arcade.totalPoints) || 0) + pts;
+      this.save();
+      return arcade.totalPoints;
+    },
+
+    getTotalArcadePoints: function () {
+      const state = this.load();
+      const levels = state.levels || {};
+      let sum = 0;
+      Object.keys(levels).forEach((lvlId) => {
+        const entry = levels[lvlId];
+        if (entry && entry.arcade) {
+          const norm = normalizeArcadeProgress(entry.arcade);
+          sum += norm.totalPoints || 0;
+        }
+      });
+      return sum;
     },
 
     resetArcadeProgress: function (levelId) {

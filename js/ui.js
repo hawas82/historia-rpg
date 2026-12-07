@@ -341,6 +341,15 @@
 
     renderMenu: function () {
       this._updateGenderButtons();
+      const totalPtsEl = document.getElementById('menu-total-points');
+      if (totalPtsEl) {
+        const totalPoints =
+          HistGame.Storage && typeof HistGame.Storage.getTotalArcadePoints === 'function'
+            ? HistGame.Storage.getTotalArcadePoints()
+            : 0;
+        totalPtsEl.textContent = '🏆 Suma punktów: ' + totalPoints + ' pkt';
+      }
+
       const list = document.getElementById('level-list');
       list.innerHTML = '';
 
@@ -361,7 +370,7 @@
         const arcadeSummary =
           HistGame.Arcade && typeof HistGame.Arcade.getMasterySummary === 'function'
             ? HistGame.Arcade.getMasterySummary(lvl)
-            : { masteredCount: 0, totalCount: 0, bestScore: 0, bestMedal: '' };
+            : { masteredCount: 0, totalCount: 0, bestScore: 0, bestMedal: '', totalPoints: 0 };
         const medalEmoji =
           arcadeSummary.bestMedal === 'gold'
             ? '🥇'
@@ -376,6 +385,9 @@
           ' / ' +
           arcadeSummary.totalCount +
           '</span>' +
+          (arcadeSummary.totalPoints > 0
+            ? '<span>⭐ Punkty: ' + arcadeSummary.totalPoints + ' pkt</span>'
+            : '') +
           (arcadeSummary.bestScore > 0
             ? '<span>' + medalEmoji + ' Rekord: ' + arcadeSummary.bestScore + ' pkt</span>'
             : '');
